@@ -1,160 +1,65 @@
-import { useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import {
-  loadFaceModels,
-  getDescriptor,
-  faceDistance,
-  generateDeviceHash,
-  uploadSelfie,
-  captureSelfieWithCanvas,
-} from '../lib/faceApi'
-import type { Member } from '../types'
+import { uploadSignatureBlob } from '../lib/signature'
+import { SignaturePad } from '../components/SignaturePad'
+import type { Member, QrValidation } from '../types'
+
+type Step = 'pick' | 'sign' | 'confirm' | 'submitting' | 'done'
 
 export function ScanPage() {
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token') ?? ''
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
 
+  const [step, setStep] = useState<Step>('pick')
   const [memberId, setMemberId] = useState('')
-  const [step, setStep] = useState<'select' | 'face' | 'submitting' | 'done' | 'error'>('select')
+  const [signatureBlob, setSignatureBlob] = useState<Blob | null>(null)
+  const [search, setSearch] = useState('')
   const [error, setError] = useState('')
-  const [loadingModels, setLoadingModels] = useState(false)
+  const [resultMessage, setResultMessage] = useState('')
+
+  const { data: qr, isLoading: qrLoading } = useQuery({
+    queryKey: ['resolve-qr', token],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('resolve_qr_token', {
+        p_token: token,
+      })
+      if (error) throw error
+      return (Array.isArray(data) ? data[0] : data) as QrValidation
+    },
+    enabled: !!token,
+    staleTime: 30_000,
+  })
 
   const { data: members = [] } = useQuery({
     queryKey: ['members-public'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('members_public')
-        .select('id, name, group, face_status')
+        .select('id, name, group')
         .order('name')
       if (error) throw error
       return (data ?? []) as Member[]
     },
-    staleTime: 0,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    staleTime: 60_000,
   })
 
+  const filteredMembers = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return members
+    return members.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        (m.group ?? '').toLowerCase().includes(q),
+    )
+  }, [members, search])
+
   const selectedMember = members.find((m) => m.id === memberId)
-
-  const faceStatus = selectedMember?.face_status
-  const isApproved = faceStatus === 'approved'
-  const isPending = faceStatus === 'pending'
-  const isNotRegistered =
-    !faceStatus || faceStatus === 'none' || faceStatus === null
-
-  async function startFaceStep() {
-    if (!selectedMember) return
-    if (selectedMember.face_status !== 'approved') {
-      setError('Wajahmu belum terdaftar/disetujui ketua. Daftar wajah dulu.')
-      return
-    }
-    setError('')
-    setStep('face')
-    try {
-      setLoadingModels(true)
-      await loadFaceModels()
-      setLoadingModels(false)
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: 640, height: 480 },
-        audio: false,
-      })
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-      }
-    } catch {
-      setLoadingModels(false)
-      setError('Tidak bisa akses kamera. Pastikan izin kamera diizinkan.')
-      setStep('select')
-    }
-  }
-
-  async function captureSelfie(): Promise<Blob | null> {
-    if (!videoRef.current || !canvasRef.current) return null
-    return captureSelfieWithCanvas(videoRef.current, canvasRef.current)
-  }
-
-  async function handleSubmit() {
-    if (!selectedMember || !token) return
-    setStep('submitting')
-    setError('')
-
-    const stored = await supabase.rpc('get_member_descriptor', {
-      p_member_id: selectedMember.id,
-    })
-    if (stored.error || !stored.data) {
-      setError('Data wajah tidak ditemukan.')
-      setStep('face')
-      return
-    }
-
-    const live = await getDescriptor(videoRef.current!)
-    if (!live) {
-      setError('Wajah tidak terdeteksi. Coba lagi di tempat terang.')
-      setStep('face')
-      return
-    }
-
-    const storedData = stored.data
-    if (!Array.isArray(storedData)) {
-      setError('Data wajah tidak valid.')
-      setStep('face')
-      return
-    }
-    const score = faceDistance(live, storedData as number[])
-    if (score > 0.5) {
-      setError('Wajah tidak cocok. Laporkan ke ketua untuk absen manual.')
-      setStep('error')
-      return
-    }
-
-    const blob = await captureSelfie()
-    let selfiePath: string | null = null
-    if (blob) {
-      selfiePath = await uploadSelfie(supabase, blob, `face-checkin/${selectedMember.id}/${Date.now()}.jpg`)
-    }
-
-    const deviceHash = generateDeviceHash()
-
-    // Resolve event from events.checkin_token (not qr_tokens table)
-    const { data: eventData, error: eventError } = await supabase
-      .from('events')
-      .select('id, checkin_token, checkin_expires_at')
-      .eq('checkin_token', token)
-      .single()
-
-    if (eventError || !eventData) {
-      setError('QR tidak valid.')
-      setStep('error')
-      return
-    }
-
-    // Check if QR is still valid
-    if (eventData.checkin_expires_at && new Date(eventData.checkin_expires_at).getTime() < Date.now()) {
-      setError('QR sudah expired. Minta ketua generate ulang.')
-      setStep('error')
-      return
-    }
-
-    const { error: rpcError } = await supabase.rpc('check_in_with_face', {
-      p_event_id: eventData.id,
-      p_member_id: selectedMember.id,
-      p_descriptor: Array.from(live),
-      p_selfie_url: selfiePath,
-      p_device_hash: deviceHash,
-    })
-
-    if (rpcError) {
-      setError(rpcError.message || 'Gagal absen.')
-      setStep('error')
-      return
-    }
-
-    setStep('done')
-  }
+  const previewUrl = useMemo(
+    () => (signatureBlob ? URL.createObjectURL(signatureBlob) : null),
+    [signatureBlob],
+  )
 
   if (!token) {
     return (
@@ -168,111 +73,236 @@ export function ScanPage() {
     )
   }
 
-  if (step === 'done') {
+  if (qrLoading || !qr) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center">
+        <p className="text-text-muted text-sm">Memverifikasi QR...</p>
+      </div>
+    )
+  }
+
+  if (!qr.is_valid) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
-        <div className="text-5xl">✅</div>
-        <h1 className="text-xl font-bold text-success">Absen Berhasil!</h1>
+        <div className="text-5xl">⏰</div>
+        <h1 className="text-xl font-bold">QR Tidak Bisa Dipakai</h1>
         <p className="text-text-muted text-sm">
-          Wajah terverifikasi, kehadiranmu tercatat. Sampai jumpa di lokasi!
+          {qr.error_message ?? 'QR tidak valid.'}
         </p>
       </div>
     )
   }
 
-  return (
-    <div className="max-w-md mx-auto px-4 py-8 space-y-6">
-      <div className="text-center space-y-2">
-        <div className="text-4xl">📱</div>
-        <h1 className="text-xl font-bold">Scan Absen + Wajah</h1>
+  async function handleSubmit() {
+    if (!selectedMember || !signatureBlob || !qr) return
+    setError('')
+    setStep('submitting')
+    let uploadedPath: string | null = null
+    try {
+      uploadedPath = await uploadSignatureBlob(signatureBlob, qr.event_id)
+      const { data, error: rpcError } = await supabase.rpc(
+        'submit_attendance_with_signature',
+        {
+          p_token: token,
+          p_member_id: selectedMember.id,
+          p_signature_path: uploadedPath,
+        },
+      )
+      if (rpcError) throw rpcError
+      const result = data as {
+        success?: boolean
+        error?: string
+        message?: string
+      }
+      if (!result.success) {
+        await removeUploadedSignature(uploadedPath)
+        setError(result.error ?? 'Gagal mencatat absensi.')
+        setStep('confirm')
+        return
+      }
+      setResultMessage(result.message ?? 'Absensi berhasil!')
+      setStep('done')
+    } catch (err: any) {
+      await removeUploadedSignature(uploadedPath)
+      setError(err?.message ?? 'Gagal mengirim absensi. Coba lagi.')
+      setStep('confirm')
+    }
+  }
+
+  async function removeUploadedSignature(path: string | null) {
+    if (!path) return
+    await supabase.storage.from('signatures').remove([path])
+  }
+
+  if (step === 'done') {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="text-5xl">✅</div>
+        <h1 className="text-xl font-bold text-success">Absensi Berhasil!</h1>
         <p className="text-text-muted text-sm">
-          Pilih nama, lalu arahkan wajah ke kamera untuk verifikasi.
+          {resultMessage || `Kehadiranmu tercatat di kegiatan ${qr.title}.`}
         </p>
+        <a href="/" className="inline-block text-primary text-sm hover:underline">
+          ← Kembali ke Beranda
+        </a>
+      </div>
+    )
+  }
+
+  const formatDate = (d: string) =>
+    new Date(d + 'T00:00:00').toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-6 space-y-5">
+      {/* Event info + QR status */}
+      <div className="bg-bg-card border border-primary/30 rounded-xl p-4 space-y-1">
+        <div className="flex items-center gap-2">
+          <span className="inline-block w-2 h-2 rounded-full bg-success" />
+          <p className="text-xs font-medium text-success">QR valid</p>
+        </div>
+        <h1 className="text-lg font-bold">{qr.title}</h1>
+        <p className="text-text-muted text-sm">
+          {formatDate(qr.date)}
+          {qr.time && <span> · {qr.time} WIB</span>}
+          {qr.location && <span> · {qr.location}</span>}
+        </p>
+        {qr.checkin_expires_at && (
+          <p className="text-[11px] text-text-muted">
+            Berlaku sampai{' '}
+            {new Date(qr.checkin_expires_at).toLocaleTimeString('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </p>
+        )}
       </div>
 
-      {step === 'select' && (
+      {step === 'pick' && (
+        <div className="space-y-3">
+          <p className="text-sm text-text-muted">
+            Pilih namamu, lalu tanda tangan untuk konfirmasi kehadiran.
+          </p>
+          <input
+            type="search"
+            placeholder="Cari nama atau RT/RW..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-bg-input border border-white/10 rounded-lg px-3 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary"
+            autoFocus
+          />
+          <div className="bg-bg-card border border-white/10 rounded-xl divide-y divide-white/5 max-h-[50vh] overflow-y-auto">
+            {filteredMembers.length === 0 ? (
+              <p className="px-4 py-8 text-center text-text-muted text-sm">
+                Nama tidak ditemukan.
+              </p>
+            ) : (
+              filteredMembers.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMemberId(m.id)
+                    setSignatureBlob(null)
+                    setError('')
+                    setStep('sign')
+                  }}
+                  className="w-full px-4 py-3 text-left flex items-center justify-between gap-2 hover:bg-white/5 transition"
+                >
+                  <span className="font-medium text-sm">{m.name}</span>
+                  {m.group && (
+                    <span className="text-xs text-text-muted">{m.group}</span>
+                  )}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {step === 'sign' && (
         <div className="space-y-4">
-          <div>
-            <label className="text-xs text-text-muted mb-1 block">Nama</label>
-            <select
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              className="w-full bg-bg-input border border-white/10 rounded-lg px-3 py-3 text-base text-text focus:outline-none focus:border-primary"
-              autoFocus
-            >
-              <option value="">— Pilih nama —</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
+          <div className="text-center">
+            <h2 className="text-base font-semibold">
+              Halo, {selectedMember?.name} 👋
+            </h2>
+            <p className="text-text-muted text-xs mt-1">
+              Tanda tangan sebagai bukti kehadiranmu.
+            </p>
           </div>
 
-          {selectedMember && isApproved && (
-            <p className="text-green-600 text-sm">
-              Wajah sudah disetujui. Silakan lanjut verifikasi.
-            </p>
-          )}
-          {selectedMember && isPending && (
-            <p className="text-yellow-600 text-sm">
-              Wajahmu sudah terdaftar dan sedang menunggu approve ketua.
-            </p>
-          )}
-          {selectedMember && isNotRegistered && (
-            <p className="text-red-600 text-sm">
-              Wajahmu belum terdaftar. Daftar wajah dulu.
-            </p>
-          )}
+          <SignaturePad onChange={setSignatureBlob} />
 
           {error && <p className="text-danger text-sm">{error}</p>}
 
           <button
-            onClick={startFaceStep}
-            disabled={!isApproved}
-            className="w-full bg-primary text-white px-4 py-3 rounded-lg text-base font-medium hover:bg-primary-light transition disabled:opacity-50"
+            onClick={() => {
+              setError('')
+              setStep('confirm')
+            }}
+            disabled={!signatureBlob}
+            className="w-full bg-primary text-white px-4 py-3 rounded-lg text-sm font-medium hover:bg-primary-light transition disabled:opacity-50"
           >
-            Lanjutkan Verifikasi Wajah
+            Lanjutkan
+          </button>
+          <button
+            onClick={() => setStep('pick')}
+            className="w-full px-4 py-2 rounded-lg text-sm text-text-muted hover:text-text transition"
+          >
+            ← Ganti nama
           </button>
         </div>
       )}
 
-      {(step === 'face' || step === 'submitting') && (
+      {(step === 'confirm' || step === 'submitting') && (
         <div className="space-y-4">
-          <div className="relative aspect-[4/3] bg-black rounded-2xl overflow-hidden border border-white/10">
-            {loadingModels && (
-              <div className="absolute inset-0 flex items-center justify-center text-text-muted text-sm">
-                Memuat model wajah...
-              </div>
-            )}
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="w-full h-full object-cover"
-            />
+          <div className="bg-bg-card border border-white/10 rounded-xl p-4 space-y-3">
+            <p className="text-xs text-text-muted uppercase tracking-wider">
+              Konfirmasi Absensi
+            </p>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-text-muted">Nama</span>
+              <span className="font-medium">{selectedMember?.name}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-text-muted">Kegiatan</span>
+              <span className="font-medium text-right">{qr.title}</span>
+            </div>
+            <div>
+              <p className="text-text-muted text-xs mb-1">Tanda tangan</p>
+              {previewUrl && (
+                <img
+                  src={previewUrl}
+                  alt="Tanda tangan"
+                  className="w-full h-24 object-contain bg-white rounded-lg"
+                />
+              )}
+            </div>
           </div>
-          <canvas ref={canvasRef} className="hidden" />
 
-          {error && <p className="text-danger text-sm">{error}</p>}
+          {error && (
+            <div className="bg-danger/10 border border-danger/30 rounded-xl p-3">
+              <p className="text-danger text-xs">{error}</p>
+            </div>
+          )}
 
           <button
             onClick={handleSubmit}
-            disabled={step === 'submitting' || loadingModels}
-            className="w-full bg-primary text-white px-4 py-3 rounded-lg text-base font-medium hover:bg-primary-light transition disabled:opacity-50"
+            disabled={step === 'submitting'}
+            className="w-full bg-primary text-white px-4 py-3 rounded-lg text-sm font-medium hover:bg-primary-light transition disabled:opacity-50"
           >
-            {step === 'submitting' ? 'Memverifikasi...' : '📸 Ambil & Absen'}
+            {step === 'submitting' ? 'Mengirim...' : '✅ Kirim Absensi'}
           </button>
-        </div>
-      )}
-
-      {step === 'error' && (
-        <div className="bg-bg-card rounded-xl p-4 border border-white/10 space-y-3">
-          <p className="text-danger text-sm">{error}</p>
           <button
-            onClick={() => setStep('select')}
-            className="w-full bg-text/[0.05] text-text px-4 py-2 rounded-lg text-sm hover:bg-text/[0.10] transition"
+            onClick={() => setStep('sign')}
+            disabled={step === 'submitting'}
+            className="w-full px-4 py-2 rounded-lg text-sm text-text-muted hover:text-text transition disabled:opacity-40"
           >
-            Coba Lagi
+            ← Perbaiki tanda tangan
           </button>
         </div>
       )}

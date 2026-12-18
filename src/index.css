@@ -29,8 +29,9 @@
   --color-warning: #975306;
 
   /* Fonts */
-  --font-body: 'Instrument Sans', system-ui, -apple-system, sans-serif;
-  --font-heading: 'Instrument Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 /* Dark mode tokens */
@@ -157,11 +158,17 @@ h6 {
 }
 
 @font-face {
-  font-family: 'Instrument Sans';
-  font-style: normal;
-  font-weight: 400 700;
+  font-family: 'Fraunces';
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/instrument-sans.woff2') format('woff2');
+  src: url('/fonts/fraunces.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans.woff2') format('woff2');
 }
 :root {
   --action: #07684d;
@@ -243,14 +250,15 @@ summary {
   border-radius: 16px;
 }
 .page-title {
-  font-size: 30px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 2.65vw, 39px);
   line-height: 1.2;
   letter-spacing: -0.035em;
-  font-weight: 670;
+  font-weight: 570;
 }
 @media (max-width: 640px) {
   .page-title {
-    font-size: 24px;
+    font-size: clamp(26px, 7.3vw, 31px);
   }
   input:not([type='checkbox']),
   select,

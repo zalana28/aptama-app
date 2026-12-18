@@ -21,6 +21,7 @@ import { useMembers } from '../hooks/useMembers'
 import { useAdmin } from '../hooks/useAdmin'
 import { useAttendanceByEvent, useAdminAttendanceByEvent } from '../hooks/useAttendance'
 import { getAdminToken } from '../lib/admin'
+import { getSignatureViewUrl } from '../lib/signature'
 import { supabase } from '../lib/supabase'
 import type { AdminAttendanceRow, Member } from '../types'
 
@@ -268,15 +269,9 @@ export function GenerateQR() {
   async function viewSignature(row?: AdminAttendanceRow, memberName?: string) {
     if (!row?.signature_path) return
     try {
-      const { data, error } = await supabase.rpc('admin_get_signature_url', {
-        p_token: getAdminToken(),
-        p_signature_path: row.signature_path,
-      })
-      if (error || !data) {
-        alert('Gagal memuat tanda tangan.')
-        return
-      }
-      setSigModal({ name: memberName ?? 'Anggota', url: data })
+      const url = await getSignatureViewUrl(row.id)
+      if (!url) throw new Error('Tanda tangan tidak ditemukan.')
+      setSigModal({ name: memberName ?? 'Anggota', url })
     } catch {
       alert('Gagal memuat tanda tangan.')
     }

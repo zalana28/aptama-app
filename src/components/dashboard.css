@@ -546,8 +546,27 @@
   .range svg {
     right: 5px;
   }
-  .bars:has(button:nth-child(10)) .axis-label:not(.odd) {
-    font-size: 10px;
+}
+@media (max-width: 520px) {
+  .plot {
+    margin-bottom: 41px;
+  }
+  .bars .axis-label {
+    width: 100%;
+    white-space: pre-line;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .bars:not(:has(button:nth-child(9))) .axis-label.odd {
+    visibility: visible;
+  }
+  .bar strong {
+    font-size: 11px;
+    letter-spacing: -0.025em;
+  }
+  .bars:has(button:nth-child(9)) .axis-label.odd {
+    display: none;
   }
 }
 .comparisons {
@@ -627,4 +646,172 @@
 }
 .comparisons button > span:first-child {
   min-width: 0;
+}
+
+.event-scene h2 {
+  font-family: var(--font-display);
+  font-weight: 560;
+  letter-spacing: -0.028em;
+}
+.breakdown dl > div {
+  position: relative;
+}
+.breakdown dt a,
+.breakdown dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.breakdown dt a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.breakdown dd svg {
+  color: var(--color-text-muted);
+}
+.breakdown dl > div:has(a:is(:hover, :focus-visible)) :is(a, dd, svg) {
+  color: var(--color-primary);
+}
+.breakdown dl > div:has(a:is(:hover, :focus-visible)) svg {
+  transform: translateX(2px);
+}
+.breakdown dl > div:not(:last-child) {
+  min-height: 38px;
+}
+.attendance-ring circle {
+  transition:
+    stroke-dasharray 0.5s ease-out,
+    stroke-dashoffset 0.5s ease-out;
+}
+.flock {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(> .splash)) .flock {
+    display: block;
+    position: absolute;
+    width: 50px;
+    height: 26px;
+    top: 11%;
+    right: 25%;
+    z-index: -1;
+    pointer-events: none;
+    animation: flight 4.8s ease-in-out both;
+  }
+  .flock svg {
+    position: absolute;
+    width: 14px;
+    left: 19px;
+    fill: #143f38;
+    animation: beat 0.85s ease-in-out 6 alternate;
+  }
+  .flock svg:first-child {
+    top: 14px;
+    left: 0;
+    width: 10px;
+    animation-delay: -0.3s;
+  }
+  .flock svg:last-child {
+    top: 9px;
+    left: 36px;
+    width: 11px;
+    animation-delay: -0.6s;
+  }
+  @keyframes flight {
+    from {
+      transform: translate(-9vw, 8px);
+      opacity: 0;
+    }
+    22%,
+    74% {
+      opacity: 0.78;
+    }
+    to {
+      transform: translate(5vw, -10px);
+      opacity: 0;
+    }
+  }
+  @keyframes beat {
+    0%,
+    100% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(-0.6);
+    }
+  }
+  body:not(:has(> .splash)) .bar {
+    transform-origin: center bottom;
+    animation: lift-bar 0.42s cubic-bezier(0.22, 0.74, 0.26, 1) backwards;
+  }
+  @keyframes lift-bar {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  body:not(:has(> .splash)) :is(.mini-plot, .rate i span) {
+    transform-origin: left;
+    animation: extend-bar 0.55s ease-out backwards;
+  }
+  @keyframes extend-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  body:not(:has(> .splash)) .attendance-ring strong {
+    animation: reveal-rate 0.32s ease-out;
+  }
+  @keyframes reveal-rate {
+    from {
+      transform: translateY(4px);
+      opacity: 0.25;
+    }
+  }
+  body:not(:has(> .splash)) .attendance-ring svg {
+    animation: enter-ring 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  @keyframes enter-ring {
+    from {
+      opacity: 0;
+      transform: rotate(-132deg) scale(0.88);
+    }
+  }
+  .action:active {
+    transform: scale(0.98);
+  }
+  .history-row .lucide-chevron-right,
+  .breakdown dd svg {
+    transition: transform 0.2s;
+  }
+  .history-row:hover .lucide-chevron-right {
+    transform: translateX(3px);
+  }
+}
+@media (max-width: 640px) {
+  body:not(:has(> .splash)) .flock {
+    top: auto;
+    bottom: 68px;
+    right: 46%;
+  }
+}
+@media (max-width: 410px) {
+  .breakdown {
+    gap: 10px;
+  }
+  .breakdown dt a,
+  .breakdown dd {
+    gap: 4px;
+  }
+  .breakdown dl {
+    width: auto;
+    flex: 1;
+  }
+  .attendance-ring {
+    width: 40%;
+  }
+  .breakdown i {
+    width: 7px;
+    height: 7px;
+  }
 }

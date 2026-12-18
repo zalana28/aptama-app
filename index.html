@@ -23,11 +23,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/splash.css" />
     <title>APTAMA — Absensi</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div class="splash" role="status">
+      <div>
+        <picture>
+          <source media="(prefers-reduced-motion: no-preference)" srcset="/logos/aptama-spin.webp" />
+          <img src="/logos/aptama-3d.webp" alt="" width="640" height="640" fetchpriority="high" />
+        </picture>
+        <strong>APTAMA</strong>
+        <b>Daftar Hadir Kegiatan Kepemudaan</b>
+        Angkatan Pucanganom Tiga Muda
+        <small>Menyiapkan aplikasi...</small>
+      </div>
+    </div>
+    <div id="root" inert></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

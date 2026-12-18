@@ -1,0 +1,79 @@
+/* Runs before React boots, including on cold starts. */
+body:has(> .splash) {
+  overflow: hidden;
+}
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  font: 500 14px/1.45 'Plus Jakarta Sans', system-ui, sans-serif;
+  text-align: center;
+  color: #b4bfba;
+  background:
+    linear-gradient(#ffffff02 1px, transparent 1px) center / 42px 42px,
+    linear-gradient(90deg, #ffffff02 1px, transparent 1px) center / 42px 42px,
+    radial-gradient(ellipse at 50% 39%, #163828 0, transparent 55%) center / min(940px, 155vw) min(960px, 125vh) no-repeat,
+    #0b100e;
+}
+.splash picture,
+.splash img {
+  display: block;
+}
+.splash img {
+  width: clamp(126px, min(43vw, 24vh), 208px);
+  height: auto;
+  margin: auto;
+  filter: drop-shadow(0 14px 16px #03120c80);
+}
+.splash strong {
+  display: block;
+  font-size: clamp(36px, 7vw, 48px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  margin-top: clamp(20px, 4vh, 36px);
+  background: linear-gradient(120deg, #58cf9b 8%, #edc36b 92%);
+  background-clip: text;
+  color: transparent;
+}
+.splash b {
+  display: block;
+  font-size: clamp(14px, 4vw, 17px);
+  font-weight: 600;
+  color: #daba71;
+  margin: 14px 0 5px;
+}
+.splash small {
+  display: block;
+  font-size: 13px;
+}
+.splash small::before {
+  content: '';
+  display: block;
+  margin: clamp(24px, 5vh, 40px) auto 12px;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #ffffff20;
+  border-top-color: #44c28a;
+  border-right-color: #d7b566;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .splash small::before { animation: ring-spin .95s linear infinite; }
+  .splash { transition: opacity 240ms ease-out; }
+}
+@keyframes ring-spin {
+  to { transform: rotate(1turn); }
+}
+@media (max-height: 520px) {
+  .splash img { width: min(96px, 25vh); }
+  .splash strong { margin-top: 10px; font-size: 30px; }
+  .splash b { margin: 5px 0 2px; }
+  .splash small::before { margin: 12px auto 5px; width: 24px; height: 24px; }
+}

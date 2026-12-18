@@ -36,9 +36,9 @@ function reportPath(id: string) {
 function Breakdown({ row }: { row: EventSummary }) {
   const total = row.hadir + row.izin + row.alfa
   const portions = [
-    { label: 'Hadir', value: row.hadir, color: 'var(--attend)' },
-    { label: 'Izin', value: row.izin, color: 'var(--permit)' },
-    { label: 'Belum hadir', value: row.alfa, color: 'var(--absent)' },
+    { status: 'hadir', label: 'Hadir', value: row.hadir, color: 'var(--attend)' },
+    { status: 'izin', label: 'Izin', value: row.izin, color: 'var(--permit)' },
+    { status: 'alfa', label: 'Belum hadir', value: row.alfa, color: 'var(--absent)' },
   ]
   let offset = 0
   return (
@@ -75,17 +75,24 @@ function Breakdown({ row }: { row: EventSummary }) {
                 )
               })}
           </svg>
-          <strong>{total ? attendanceRate(row) + '%' : '—'}</strong>
+          <strong key={row.event_id}>{total ? attendanceRate(row) + '%' : '—'}</strong>
           <span>Hadir</span>
         </div>
         <dl>
           {portions.map((part) => (
             <div key={part.label}>
               <dt>
-                <i style={{ background: part.color }} />
-                {part.label}
+                <Link
+                  to={reportPath(row.event_id) + '&status=' + part.status}
+                  aria-label={'Lihat ' + part.value + ' anggota dengan status ' + part.label}
+                >
+                  <i style={{ background: part.color }} />
+                  {part.label}
+                </Link>
               </dt>
-              <dd>{part.value}</dd>
+              <dd>
+                {part.value} <ChevronRight size={13} aria-hidden />
+              </dd>
             </div>
           ))}
           <div>
@@ -105,12 +112,10 @@ function Reports({ rows }: { rows: EventSummary[] }) {
   function chooseEvent(id: string) {
     select(id)
     if (window.matchMedia('(max-width: 800px)').matches) {
-      document
-        .getElementById('activity-breakdown')
-        ?.scrollIntoView({
-          block: 'nearest',
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        })
+      document.getElementById('activity-breakdown')?.scrollIntoView({
+        block: 'nearest',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
     }
   }
   const valid = rows.filter((row) => !needsDateCheck(row.date))
@@ -195,7 +200,7 @@ function Reports({ rows }: { rows: EventSummary[] }) {
                         </>
                       )}
                     </span>
-                    <strong>{total ? attendanceRate(row) + '%' : '—'}</strong>
+                    <strong key={row.event_id}>{total ? attendanceRate(row) + '%' : '—'}</strong>
                     <ChevronRight size={15} />
                   </button>
                 )
@@ -224,11 +229,14 @@ function Reports({ rows }: { rows: EventSummary[] }) {
                         aria-label={label}
                         onClick={() => chooseEvent(row.event_id)}
                       >
-                        <span className="bar" style={{ height: value + '%' }}>
+                        <span
+                          className="bar"
+                          style={{ height: value + '%', animationDelay: i * 35 + 'ms' }}
+                        >
                           <strong>{value}%</strong>
                         </span>
                         <span className={'axis-label' + ((recent.length - i) % 2 === 0 ? ' odd' : '')}>
-                          {dayLabel(row.date, true)}
+                          {dayLabel(row.date, true).replace(/\s+/, '\n')}
                         </span>
                       </button>
                     )
@@ -360,6 +368,13 @@ export function AttendanceDashboard({ mode }: { mode: 'chair' | 'member' }) {
         </div>
       )}
       <section className="event-scene">
+        <div className="flock" aria-hidden="true">
+          {[0, 1, 2].map((id) => (
+            <svg key={id} viewBox="0 0 28 12">
+              <path d="M0 3Q8 2 14 7Q20 0 28 1Q18 4 14 11Q10 5 0 3Z" />
+            </svg>
+          ))}
+        </div>
         <div className="scene-content">
           <Link to="/kegiatan" className="event-link">
             {qr
@@ -373,7 +388,7 @@ export function AttendanceDashboard({ mode }: { mode: 'chair' | 'member' }) {
                     : 'Jadwal kegiatan'}{' '}
             <ChevronRight size={16} />
           </Link>
-          <h2>{title}</h2>
+          <h2>{chair || !activity ? title : 'Presensi digital kegiatan APTAMA'}</h2>
           {activity && (
             <div className="event-details">
               <span>

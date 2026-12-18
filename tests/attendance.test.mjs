@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   attendanceRate,
+  recentActivities,
+  memberTimeline,
   byCheckedDate,
   dayLabel,
   needsDateCheck,
@@ -53,4 +55,39 @@ test('Tanggal bermasalah terlihat dan tidak menggantikan agenda atau rekap terba
 test('Persentase tetap valid ketika tidak ada anggota atau ada izin', () => {
   assert.equal(attendanceRate({ hadir: 0, izin: 0, alfa: 0 }), 0)
   assert.equal(attendanceRate({ hadir: 24, izin: 22, alfa: 4 }), 48)
+})
+
+test('Riwayat mengabaikan tahun rusak dan agenda mendatang tanpa mengubah urutan sumber', () => {
+  const events = [
+    '20026-11-10',
+    '2026-12-21',
+    '2026-12-10',
+    '2026-12-19',
+    '2026-12-15',
+    '2026-12-01',
+    '2026-12-02',
+    '2026-12-06',
+    '2026-12-03',
+  ].map((date) => ({ id: date, date }))
+  const original = structuredClone(events)
+  const recent = recentActivities(events, '2026-12-19')
+  assert.deepEqual(
+    recent.map((e) => e.date),
+    ['2026-12-19', '2026-12-15', '2026-12-10', '2026-12-06', '2026-12-03', '2026-12-02'],
+  )
+  assert.deepEqual(events, original)
+})
+
+test('Riwayat membedakan data kosong dari alfa yang dicatat', () => {
+  const items = memberTimeline(
+    [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    [
+      { event_id: 'c', status: 'izin' },
+      { event_id: 'a', status: 'alfa' },
+    ],
+  )
+  assert.deepEqual(
+    items.map((i) => i.status),
+    ['alfa', undefined, 'izin'],
+  )
 })

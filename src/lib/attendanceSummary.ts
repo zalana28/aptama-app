@@ -65,3 +65,18 @@ export function summarizeAttendance(members: Member[], attendance: Attendance[])
     total: allEntries.length,
   }
 }
+
+export const statusNames = { hadir: 'Hadir', izin: 'Izin', alfa: 'Belum hadir' } as const
+
+// Never infer when a member joined from a missing attendance row.
+export function memberTimeline(events: Event[], attendance: Pick<Attendance, 'event_id' | 'status'>[]) {
+  const byEvent = new Map(attendance.map((row) => [row.event_id, row.status]))
+  return events.map((event) => ({ event, status: byEvent.get(event.id) }))
+}
+
+export function recentActivities(events: Event[], today: string) {
+  return events
+    .filter((event) => !needsDateCheck(event.date) && event.date <= today)
+    .sort((a, b) => byCheckedDate(a, b) || (b.time ?? '').localeCompare(a.time ?? ''))
+    .slice(0, 6)
+}

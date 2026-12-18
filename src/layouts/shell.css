@@ -171,21 +171,8 @@ body:has(.drawer[open]) {
   }
 }
 .crest {
-  display: block;
-  position: relative;
-  width: 43px;
-  height: 43px;
-  overflow: hidden;
   flex-shrink: 0;
-}
-.crest img {
-  position: absolute;
-  width: 175%;
-  max-width: none;
-  height: auto;
-  top: -21%;
-  left: -37.5%;
-  clip-path: inset(0 0 33.5%);
+  object-fit: contain;
 }
 @media (max-width: 1023px) {
   .workspace,

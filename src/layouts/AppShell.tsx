@@ -21,7 +21,6 @@ import {
 } from 'lucide-react'
 import { useAdmin } from '../hooks/useAdmin'
 import { useTheme } from '../hooks/useTheme'
-import { Logo } from '../components/Logo'
 import { SkipLink } from '../components/SkipLink'
 import './shell.css'
 
@@ -43,9 +42,7 @@ const tools = [
 function Brand() {
   return (
     <Link to="/" className="brand" aria-label="Beranda APTAMA">
-      <span className="crest">
-        <Logo size={64} />
-      </span>
+      <img className="crest" src="/logos/aptama-crest.svg" width="43" height="43" alt="" />
       <span>
         APTAMA<small>Presensi pemuda</small>
       </span>

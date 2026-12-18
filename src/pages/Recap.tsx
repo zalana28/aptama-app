@@ -1,8 +1,24 @@
 import { EventSelect } from '../components/EventSelect'
+import { MemberHistory } from '../components/MemberHistory'
+import { AttendancePicture, type Filter } from '../components/AttendancePicture'
 import { useState, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, X, Share2, FileSpreadsheet, FileText, FileDown, Loader2 } from 'lucide-react'
-import { dayLabel, needsDateCheck, summarizeAttendance } from '../lib/attendanceSummary'
+import {
+  Search,
+  X,
+  Share2,
+  FileSpreadsheet,
+  FileText,
+  FileDown,
+  Loader2,
+  ChevronRight,
+  ChevronLeft,
+  ListFilter,
+  ArrowDownAZ,
+  ArrowUpZA,
+  RefreshCw,
+} from 'lucide-react'
+import { dayLabel, needsDateCheck, statusNames, summarizeAttendance } from '../lib/attendanceSummary'
 import './recap.css'
 import { useMembers } from '../hooks/useMembers'
 import { useEvents } from '../hooks/useEvents'
@@ -125,7 +141,18 @@ export function Recap() {
   const requested = params.get('kegiatan')
   const selectedEv = requested ? events.find((e) => e.id === requested) : events[0]
   const selectedEvent = selectedEv?.id ?? ''
-  const [filterStatus, setFilterStatus] = useState<'all' | 'hadir' | 'izin' | 'alfa'>('all')
+  const status = params.get('status')
+  const filterStatus: Filter =
+    status === 'hadir' || status === 'izin' || status === 'alfa' ? status : 'all'
+  function setFilterStatus(next: Filter) {
+    const query = new URLSearchParams(params)
+    if (next === 'all') query.delete('status')
+    else query.set('status', next)
+    setParams(query, { replace: true, preventScrollReset: true })
+  }
+  const [group, setGroup] = useState('')
+  const [descending, setDescending] = useState(false)
+  const [person, setPerson] = useState<Member | null>(null)
   const [search, setSearch] = useState('')
   const [exportingType, setExportingType] = useState<'pdf' | 'excel' | null>(null)
 
@@ -139,20 +166,36 @@ export function Recap() {
     [members, attendanceRows],
   )
   const [shareNotes, setShareNotes] = useState(false)
-  const hadirPct = total > 0 ? Math.round((hadir.length / total) * 100) : 0
-  // Filtered members list based on status tab & search query
+  const groups = useMemo(
+    () =>
+      [...new Set(members.map((m) => m.group).filter((g): g is string => !!g))].sort((a, b) =>
+        a.localeCompare(b, 'id', { numeric: true }),
+      ),
+    [members],
+  )
   const filteredEntries = useMemo(() => {
-    return allEntries.filter((item) => {
+    const q = search.trim().toLowerCase()
+    const entries = allEntries.filter((item) => {
       if (filterStatus !== 'all' && item.status !== filterStatus) return false
-      const q = search.trim().toLowerCase()
-      if (!q) return true
-      return (
-        item.name.toLowerCase().includes(q) ||
-        (item.group ?? '').toLowerCase().includes(q) ||
-        (item.note ?? '').toLowerCase().includes(q)
-      )
+      if (group && item.group !== group) return false
+      return !q || [item.name, item.group, item.note].some((field) => field?.toLowerCase().includes(q))
     })
-  }, [allEntries, filterStatus, search])
+    return entries.sort((a, b) => (descending ? -1 : 1) * a.name.localeCompare(b.name, 'id'))
+  }, [allEntries, filterStatus, group, search, descending])
+
+  function resetFilters() {
+    setSearch('')
+    setGroup('')
+    setFilterStatus('all')
+  }
+
+  function chooseActivity(id: string) {
+    setParams({ kegiatan: id }, { replace: true })
+    setShareNotes(false)
+    setSearch('')
+    setGroup('')
+    setPerson(null)
+  }
 
   function handleShare() {
     if (!selectedEv) return
@@ -194,42 +237,77 @@ export function Recap() {
     }
   }
 
-  const filters = [
-    { id: 'all', label: 'Semua', count: total },
-    { id: 'hadir', label: 'Hadir', count: hadir.length },
-    { id: 'izin', label: 'Izin', count: izin.length },
-    { id: 'alfa', label: 'Belum hadir', count: alfa.length },
-  ] as const
+  const index = events.findIndex((event) => event.id === selectedEvent)
+  const older = index >= 0 ? events[index + 1] : undefined
+  const newer = events[index - 1]
   const ready = selectedEv && attendanceQuery.isSuccess && memberQuery.isSuccess
   const error = [eventQuery, memberQuery, attendanceQuery].find((q) => q.isError)
 
   return (
     <div className="recap">
-      <h1 className="page-title">Rekap kehadiran</h1>
-      <section className="panel event-picker">
-        <div>
-          <label htmlFor="event">Kegiatan</label>
-          <EventSelect
-            events={eventQuery.data}
-            value={selectedEvent}
-            clearable={false}
-            onChange={(id) => {
-              setParams({ kegiatan: id }, { replace: true })
-              setShareNotes(false)
-              setSearch('')
-              setFilterStatus('all')
-            }}
+      <header className="recap-heading">
+        <h1 className="page-title">Rekap kehadiran</h1>
+        <button
+          type="button"
+          aria-label="Perbarui rekap"
+          title="Perbarui rekap"
+          onClick={() => {
+            void eventQuery.refetch()
+            void memberQuery.refetch()
+            if (selectedEv) void attendanceQuery.refetch()
+          }}
+        >
+          {ready && (
+            <span>
+              Data pukul{' '}
+              {new Date(attendanceQuery.dataUpdatedAt).toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </span>
+          )}
+          <RefreshCw
+            size={17}
+            className={eventQuery.isFetching || memberQuery.isFetching ? 'animate-spin' : ''}
           />
-        </div>
-        {ready && (
-          <div className="progress-info">
-            <p>
-              {hadir.length} dari {total} anggota hadir <strong>{total ? hadirPct + '%' : '—'}</strong>
-            </p>
-            <div aria-hidden="true">
-              <span style={{ width: hadirPct + '%' }} />
-            </div>
+        </button>
+      </header>
+      <section className="event-picker" aria-label="Ringkasan kegiatan">
+        <div className="event-switch">
+          <div>
+            <label className="sr-only" htmlFor="event">
+              Kegiatan
+            </label>
+            <EventSelect
+              events={eventQuery.data}
+              value={selectedEvent}
+              clearable={false}
+              onChange={chooseActivity}
+            />
           </div>
+          <div className="event-step">
+            <button
+              aria-label="Kegiatan sebelumnya"
+              disabled={!older}
+              onClick={() => older && chooseActivity(older.id)}
+            >
+              <ChevronLeft size={19} />
+            </button>
+            <button
+              aria-label="Kegiatan berikutnya"
+              disabled={!newer}
+              onClick={() => newer && chooseActivity(newer.id)}
+            >
+              <ChevronRight size={19} />
+            </button>
+          </div>
+        </div>
+        {ready && total > 0 && (
+          <AttendancePicture
+            counts={{ hadir: hadir.length, izin: izin.length, alfa: alfa.length }}
+            active={filterStatus}
+            onFilter={setFilterStatus}
+          />
         )}
       </section>
       {selectedEv && needsDateCheck(selectedEv.date) && (
@@ -294,25 +372,20 @@ export function Recap() {
               Sertakan alasan izin saat membagikan rekap ke WhatsApp
             </label>
           )}
-          <section className="panel roster">
+          <section className="panel roster" aria-label="Daftar anggota">
             <div className="roster-controls">
-              <div role="group" aria-label="Filter status kehadiran">
-                {filters.map((filter) => (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    onClick={() => setFilterStatus(filter.id)}
-                    aria-pressed={filterStatus === filter.id}
-                  >
-                    {filter.label} <b>{filter.count}</b>
-                  </button>
-                ))}
+              <div className="roster-title">
+                <h2>Daftar anggota</h2>
+                <p role="status">
+                  {filteredEntries.length} dari {total} anggota
+                  {filterStatus !== 'all' && ' · ' + statusNames[filterStatus]}
+                </p>
               </div>
               <div className="search-field">
                 <Search size={17} />
                 <input
                   aria-label="Cari anggota"
-                  placeholder="Cari nama, RT, atau catatan"
+                  placeholder={isAdmin ? 'Cari nama, RT, atau catatan' : 'Cari nama atau RT'}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -322,62 +395,93 @@ export function Recap() {
                   </button>
                 )}
               </div>
+              {groups.length > 0 && (
+                <label className="group-picker">
+                  <ListFilter size={17} />
+                  <select
+                    aria-label="Filter RT atau divisi"
+                    value={group}
+                    onChange={(e) => setGroup(e.target.value)}
+                  >
+                    <option value="">Semua grup</option>
+                    {groups.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                className="icon-btn sort-names"
+                aria-label={descending ? 'Urutkan nama A sampai Z' : 'Urutkan nama Z sampai A'}
+                title={descending ? 'Urutkan nama A sampai Z' : 'Urutkan nama Z sampai A'}
+                onClick={() => setDescending(!descending)}
+              >
+                {descending ? <ArrowUpZA size={19} /> : <ArrowDownAZ size={19} />}
+              </button>
             </div>
-            <p role="status">
-              {filteredEntries.length} dari {total} anggota
-            </p>
             {filteredEntries.length === 0 ? (
               <div className="grid justify-items-center py-10 px-4 gap-4 text-center">
                 Tidak ada anggota yang cocok.
-                <button
-                  className="action"
-                  onClick={() => {
-                    setSearch('')
-                    setFilterStatus('all')
-                  }}
-                >
+                <button className="action" onClick={resetFilters}>
                   Hapus filter
                 </button>
               </div>
             ) : (
-              <table>
+              <table key={selectedEvent + filterStatus + group + descending}>
                 <caption className="sr-only">
                   Kehadiran {selectedEv.title} pada {dayLabel(selectedEv.date)}
                 </caption>
                 <thead>
                   <tr>
-                    <th>Anggota</th>
+                    <th aria-sort={descending ? 'descending' : 'ascending'}>Anggota</th>
                     <th>RT/RW atau divisi</th>
                     <th>Status</th>
-                    <th>Catatan</th>
+                    {isAdmin && <th>Catatan</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredEntries.map((entry) => (
                     <tr key={entry.id}>
                       <th scope="row">
-                        <div>
+                        <button
+                          className="person-link"
+                          aria-haspopup="dialog"
+                          aria-label={'Riwayat ' + entry.name}
+                          onClick={() => setPerson(entry)}
+                        >
                           <span aria-hidden="true">{getInitials(entry.name)}</span>
                           {entry.name}
-                        </div>
+                          <ChevronRight size={14} aria-hidden />
+                        </button>
                       </th>
                       <td>{entry.group || '—'}</td>
                       <td>
                         <span className={'status-mark ' + entry.status}>
-                          {entry.status === 'hadir'
-                            ? 'Hadir'
-                            : entry.status === 'izin'
-                              ? 'Izin'
-                              : 'Belum hadir'}
+                          {statusNames[entry.status]}
                         </span>
                       </td>
-                      <td className={entry.note ? '' : 'no-note'}>{entry.note || '—'}</td>
+                      {isAdmin && (
+                        <td className={entry.note ? 'note' : 'no-note'}>{entry.note || '—'}</td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
           </section>
+          {person && (
+            <MemberHistory
+              member={person}
+              events={events}
+              onDismiss={() => setPerson(null)}
+              onSelect={(id) => {
+                chooseActivity(id)
+                const picker = document.getElementById('event')
+                picker?.focus({ preventScroll: true })
+                picker?.scrollIntoView({ block: 'center' })
+              }}
+            />
+          )}
         </>
       )}
     </div>

@@ -1,88 +1,255 @@
 .recap {
+  --gutter: clamp(16px, 2vw, 26px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  --gutter: 24px;
+  gap: 18px;
 }
 .event-picker {
-  padding: var(--gutter);
+  --jade: #85edb8;
+  --amber: #ffd177;
+  --gray: #9db6ad;
+  --color-primary: #adf4cf;
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(230px, 1fr);
-  gap: 40px;
-  align-items: center;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1fr);
+  gap: 12px 5%;
+  background: linear-gradient(112deg, #123e31, #095340 66%, #105f49);
+  border-radius: 18px;
+  color: #fff;
+  padding: 22px var(--gutter) 16px;
+  scroll-margin-top: 12px;
 }
-.event-picker label,
-.report-actions > span {
-  font-size: 14px;
-  font-weight: 590;
-  color: var(--color-text-muted);
+.dark .event-picker {
+  background: linear-gradient(112deg, #103a30, #124d3c);
+  border: 1px solid #366150;
 }
-.event-picker .event-select {
-  margin-top: 7px;
-}
-.progress-info p {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 14px;
-}
-.progress-info strong {
-  font-size: 23px;
-  color: var(--color-primary);
-  letter-spacing: -0.025em;
-}
-.progress-info > div {
-  margin-top: 10px;
-  height: 9px;
-  background: var(--absent);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.progress-info span {
-  display: block;
-  height: 100%;
-  background: var(--attend);
-}
+.event-switch,
+.event-step,
+.status-filters button,
+.status-filters span,
+.roster-controls,
 .report-actions,
 .report-actions > div,
-.roster-controls,
-.roster-controls [role='group'] {
+.group-picker {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+}
+.event-switch {
+  gap: 10px;
+}
+.event-switch > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.event-picker .event-select {
+  background: #ffffff0d;
+  border: 1px solid #ffffff40;
+  padding: 10px 34px 10px 14px;
+  font-size: 17px;
+  color: white;
+}
+.event-picker .event-select:hover {
+  background: #ffffff19;
+}
+.event-picker .event-select span {
+  color: #d1e8df;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.event-picker option {
+  color: var(--color-text);
+  background: var(--color-bg-elevated);
+}
+.event-step {
+  gap: 5px;
+}
+.event-step button {
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+.event-step button:disabled {
+  opacity: 0.38;
+}
+.event-step button:enabled:hover {
+  background: #ffffff20;
+}
+.people-figure {
+  display: contents;
+}
+.people-figure figcaption {
+  grid-column: 1;
+  align-self: end;
+  padding: 3px 0 10px;
+}
+.people-figure figcaption strong {
+  display: block;
+  font-size: clamp(54px, 5vw, 76px);
+  line-height: 1.05;
+  font-weight: 620;
+  letter-spacing: -0.055em;
+  margin-bottom: 8px;
+}
+.people-figure strong span {
+  font-size: 0.64em;
+  margin-left: 0.08em;
+}
+.people-figure figcaption > span {
+  font-size: 15px;
+  color: #e2f6ee;
+}
+.people-grid,
+.people-band {
+  grid-column: 2;
+  grid-row: 1/3;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 480px;
+}
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  row-gap: clamp(6px, 0.75vw, 12px);
+  justify-items: center;
+  padding-block: 6px;
+}
+.people-grid > div {
+  display: contents;
+}
+.event-picker .hadir {
+  --ink: var(--jade);
+}
+.event-picker .izin {
+  --ink: var(--amber);
+}
+.event-picker .alfa {
+  --ink: var(--gray);
+}
+.people-grid svg {
+  width: 74%;
+  max-width: 28px;
+  fill: var(--ink);
+  transition: opacity 0.2s;
+}
+.people-grid .alfa svg {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.7px;
+}
+.people-band {
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.people-band > div {
+  height: 24px;
+  background: var(--ink);
+  transition:
+    opacity 0.2s,
+    flex-grow 0.3s;
+}
+.people-grid [data-dimmed='true'] svg,
+.people-band [data-dimmed='true'] {
+  opacity: 0.23;
+}
+.status-filters {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  border-top: 1px solid #ffffff30;
+  padding-top: 14px;
+}
+.status-filters button {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px clamp(8px, 1.2vw, 20px);
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #ffffff0a;
+  font-size: 14px;
+  font-weight: 550;
+  transition:
+    background-color 180ms,
+    border-color 180ms;
+}
+.status-filters button:hover {
+  background: #ffffff17;
+}
+.status-filters button[aria-pressed='true'] {
+  background: #ffffff1c;
+  border-color: #ffffffad;
+}
+.status-filters b {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.status-filters span {
+  gap: 8px;
+}
+.status-filters button:not(.all) span::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
 }
 .report-actions,
 .roster-controls {
   justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.report-actions > div {
+  gap: 8px;
+}
+.report-actions > span,
+.roster-title p {
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--color-text-muted);
 }
 .report-actions .action {
   padding-inline: 14px;
 }
 .roster-controls {
-  padding: 18px var(--gutter) 10px;
-  gap: 14px;
+  padding: 18px var(--gutter);
 }
-.roster-controls [role='group'] {
-  gap: 5px;
+.roster-title {
+  margin-right: auto;
 }
-.roster-controls [aria-pressed] {
+.roster-title h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.roster-title p {
+  margin-top: 3px;
+}
+.group-picker {
+  position: relative;
+  max-width: 170px;
+}
+.group-picker select {
+  border: 1px solid var(--color-border-hover);
+  background: var(--color-bg-input);
+  border-radius: 10px;
+  padding: 0 8px 0 36px;
   font-size: 14px;
+  width: 100%;
+}
+.group-picker svg {
+  position: absolute;
+  left: 11px;
   color: var(--color-text-muted);
-  font-weight: 570;
-  padding: 10px 12px;
-  border-radius: 9px;
-  min-height: 44px;
+  pointer-events: none;
 }
-.roster-controls [aria-pressed]:hover {
-  background: var(--color-bg);
-}
-.roster-controls [aria-pressed='true'] {
-  background: var(--soft);
-  color: var(--color-primary);
-}
-.roster-controls b {
-  margin-left: 4px;
+.sort-names {
+  height: 46px;
+  border-color: var(--color-border-hover);
 }
 .search-field {
   display: flex;
@@ -92,7 +259,7 @@
   border-radius: 10px;
   background: var(--color-bg-input);
   color: var(--color-text-muted);
-  width: 280px;
+  width: clamp(220px, 20vw, 300px);
   max-width: 100%;
 }
 .search-field:focus-within {
@@ -117,11 +284,6 @@
   width: 44px;
   height: 44px;
 }
-.roster > p {
-  color: var(--color-text-muted);
-  font-size: 13px;
-  margin: 0 var(--gutter) 16px;
-}
 .roster table {
   width: 100%;
   border-collapse: collapse;
@@ -137,12 +299,12 @@
 }
 .roster th,
 .roster td {
-  padding: 12px var(--gutter);
+  padding: 8px var(--gutter);
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 .roster th:first-child {
-  width: 32%;
+  width: 38%;
   font-weight: 600;
 }
 .roster td {
@@ -151,13 +313,13 @@
 .roster tbody tr:hover {
   background: var(--color-bg);
 }
-.roster th div,
+.roster .person-link,
 .status-mark {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.roster th div span {
+.roster .person-link span {
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -190,31 +352,10 @@
 .status-mark.alfa {
   color: var(--color-danger);
 }
-@media (max-width: 1210px) {
-  .recap {
-    --gutter: 16px;
-  }
-  .roster-controls {
-    gap: 8px;
-  }
-  .roster-controls [aria-pressed] {
-    padding: 8px;
-  }
-  .search-field {
-    flex: 1;
-    min-width: 230px;
-  }
-}
+
 @media (max-width: 760px) {
   .recap {
-    gap: 16px;
-  }
-  .event-picker {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .progress-info > div {
-    margin-top: 4px;
+    gap: 14px;
   }
   .report-actions > div {
     display: grid;
@@ -226,22 +367,6 @@
     font-size: 13px;
     padding: 0 3px;
     gap: 5px;
-  }
-  .roster-controls [role='group'] {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr) 1.6fr;
-    gap: 2px;
-  }
-  .roster-controls [aria-pressed] {
-    display: grid;
-    gap: 3px;
-    padding: 6px 0;
-    font-size: 13px;
-  }
-  .roster-controls b {
-    margin: 0;
-    font-size: 16px;
   }
   .roster thead {
     position: absolute;
@@ -268,18 +393,18 @@
     padding: 0;
     border: 0;
   }
-  .roster th div {
+  .roster .person-link {
     position: relative;
     padding-left: 45px;
     min-height: 21px;
   }
-  .roster th div span {
+  .roster .person-link span {
     position: absolute;
     left: 0;
     top: 2px;
   }
   .roster td:nth-child(2),
-  .roster td:last-child {
+  .roster td.note {
     grid-column: 1;
     padding-left: 45px;
     font-size: 13px;
@@ -289,7 +414,7 @@
     grid-row: 1/3;
     font-size: 13px;
   }
-  .roster td:last-child {
+  .roster td.note {
     grid-column: 1/-1;
     margin-top: 4px;
     color: var(--color-text);
@@ -305,17 +430,15 @@
   .report-actions .action svg {
     display: none;
   }
-  .roster-controls [aria-pressed] {
-    font-size: 12px;
-  }
-  .roster th div {
+
+  .roster .person-link {
     padding: 0;
   }
-  .roster th div span {
+  .roster .person-link span {
     display: none;
   }
   .roster td:nth-child(2),
-  .roster td:last-child {
+  .roster td.note {
     padding: 0;
   }
 }
@@ -334,4 +457,356 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+}
+.person-link {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+}
+.person-link svg {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 0.2s;
+}
+.person-link:is(:hover, :focus-visible) {
+  color: var(--color-primary);
+}
+.person-link:is(:hover, :focus-visible) svg {
+  transform: translateX(3px);
+}
+.roster td {
+  font-weight: 500;
+}
+.roster .status-mark {
+  font-size: 13px;
+}
+.roster .status-mark,
+.member-history .status-mark {
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.roster .status-mark.izin {
+  color: #865100;
+}
+.dark .roster .status-mark.izin {
+  color: #ffc66c;
+}
+.roster .status-mark.alfa {
+  color: #914839;
+}
+.dark .roster .status-mark.alfa {
+  color: #ffb3a5;
+}
+.share-note {
+  margin-top: -14px;
+  font-size: 13px;
+}
+body:has(.member-history[open]) {
+  overflow: hidden;
+}
+.member-history {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  width: min(510px, 94vw);
+  max-height: 88dvh;
+  background: var(--color-bg-elevated);
+  color: var(--color-text);
+  overscroll-behavior: contain;
+}
+.member-history::backdrop {
+  background: #051d18a6;
+}
+.member-history > div {
+  padding: 24px;
+}
+.member-history header,
+.member-history li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.member-history header {
+  margin-bottom: 14px;
+}
+.member-history h2 {
+  font: 560 27px/1.22 var(--font-display);
+  margin-top: 5px;
+}
+.member-history p,
+.member-history time,
+.member-history .unrecorded {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.member-history ol {
+  margin-top: 16px;
+}
+.member-history li button {
+  width: 100%;
+  min-height: 64px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  text-align: left;
+  font-weight: 630;
+  font-size: 14px;
+}
+.member-history li button:is(:hover, :focus-visible) {
+  color: var(--color-primary);
+  background: var(--color-bg);
+}
+.member-history li button > span:first-child {
+  flex: 1;
+}
+.member-history time {
+  display: block;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.member-history .status-mark {
+  font-size: 12px;
+}
+.member-history :is(header div, li span) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-history header button,
+.member-history svg {
+  flex-shrink: 0;
+}
+@media (min-width: 761px) and (max-width: 1210px) {
+  .roster th,
+  .roster td {
+    padding-inline: 12px;
+  }
+  .roster-controls {
+    gap: 7px;
+  }
+  .roster th:first-child {
+    width: 32%;
+  }
+  .roster .person-link {
+    gap: 6px;
+  }
+  .status-filters button {
+    font-size: 13px;
+  }
+  .event-picker {
+    column-gap: 3%;
+  }
+}
+@media (max-width: 760px) {
+  .event-picker {
+    padding: 15px;
+    gap: 15px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  .event-switch {
+    grid-column: 1/-1;
+    gap: 7px;
+  }
+  .event-picker .event-select {
+    font-size: 15px;
+    padding: 8px 28px 8px 10px;
+  }
+  .event-picker .event-select svg {
+    right: 7px;
+  }
+  .event-picker .event-select span {
+    font-size: 12px;
+  }
+  .people-figure figcaption {
+    padding: 0;
+    align-self: center;
+  }
+  .people-figure figcaption strong {
+    font-size: clamp(38px, 10vw, 56px);
+  }
+  .people-figure figcaption > span {
+    display: block;
+    font-size: 12px;
+    max-width: 15ch;
+  }
+  .people-grid,
+  .people-band {
+    grid-row: 2;
+  }
+  .people-grid {
+    gap: 4px 0;
+    padding: 0;
+  }
+  .people-grid svg {
+    width: 86%;
+  }
+  .status-filters {
+    margin-inline: -5px;
+    gap: 3px;
+    padding-top: 10px;
+    grid-template-columns: 1fr 1fr 0.85fr 1.6fr;
+  }
+  .status-filters button {
+    padding: 6px 0;
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .status-filters b {
+    font-size: 17px;
+  }
+  .status-filters span {
+    gap: 4px;
+  }
+  .status-filters button:not(.all) span::before {
+    width: 6px;
+    height: 6px;
+  }
+  .roster-controls {
+    gap: 8px;
+    padding-block: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .roster-title {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .roster-title h2 {
+    font-size: 16px;
+  }
+  .roster-title p {
+    font-size: 12px;
+  }
+  .search-field {
+    width: 100%;
+    grid-column: 1/-1;
+  }
+  .group-picker {
+    max-width: none;
+  }
+  .search-field:not(:has(+ .group-picker)) {
+    grid-column: 1;
+  }
+  .report-actions .action {
+    font-size: 12px;
+  }
+  .roster .person-link {
+    min-height: 0;
+    gap: 5px;
+  }
+  .roster th {
+    position: relative;
+  }
+  .roster .person-link::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0 -16px;
+  }
+  .roster .status-mark {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .share-note {
+    margin-top: -5px;
+  }
+  .member-history {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+  }
+  .member-history > div {
+    padding: 18px 16px max(20px, env(safe-area-inset-bottom));
+  }
+  .member-history li button {
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .event-step {
+    gap: 1px;
+  }
+  .event-step button {
+    border: none;
+    width: 38px;
+  }
+  .status-filters button {
+    font-size: 11px;
+  }
+  .status-filters span {
+    gap: 3px;
+  }
+  .report-actions .action {
+    font-size: 12px;
+  }
+  .member-history .status-mark {
+    padding: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(> .splash)) .people-grid svg {
+    animation: person-in 0.36s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+  body:not(:has(> .splash)) .people-figure strong,
+  .roster table,
+  .member-history[open] {
+    animation: recap-in 0.25s ease-out;
+  }
+  @keyframes person-in {
+    from {
+      transform: translateY(6px) scale(0.75);
+      opacity: 0;
+    }
+  }
+  @keyframes recap-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+.recap-heading,
+.recap-heading button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.recap-heading button {
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  padding-inline: 10px;
+}
+.recap-heading button:hover {
+  background: var(--soft);
+  color: var(--color-primary);
+}
+@media (max-width: 480px) {
+  .recap-heading button span {
+    display: none;
+  }
+  .recap-heading button {
+    border: 1px solid var(--line);
+  }
+}
+@media (max-width: 760px) {
+  .people-figure figcaption > span {
+    text-wrap: balance;
+  }
 }

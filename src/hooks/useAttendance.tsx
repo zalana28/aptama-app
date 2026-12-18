@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { getAdminToken } from '../lib/admin'
 import { useAdmin } from './useAdmin'
+import type { EventSummary } from '../lib/attendanceSummary'
 import type { Attendance, AttendanceStatus, AdminAttendanceRow } from '../types'
 
 export function useAttendanceByEvent(eventId: string) {
@@ -45,7 +46,7 @@ export function useAdminAttendanceByEvent(eventId: string) {
           .from('attendance_public')
           .select('*')
           .eq('event_id', eventId)
-        if (error) return []
+        if (error) throw error
         return (data ?? []) as AdminAttendanceRow[]
       }
     },
@@ -143,8 +144,10 @@ export function useEventRecap() {
         .select('*')
         .order('date', { ascending: false })
       if (error) throw error
-      return data ?? []
+      return (data ?? []) as EventSummary[]
     },
+    staleTime: 0,
+    refetchInterval: 30_000,
   })
 }
 

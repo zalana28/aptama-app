@@ -1,3 +1,5 @@
+import { EventSelect } from '../components/EventSelect'
+import { useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEvents } from '../hooks/useEvents'
@@ -23,13 +25,13 @@ const statusConfig: Record<AttendanceStatus, { label: string; color: string; bg:
 function sourceLabel(src?: string): string {
   switch (src) {
     case 'member_signature':
-      return '✍️ Tanda tangan'
+      return 'Tanda tangan'
     case 'admin_manual':
-      return '🖐 Manual'
+      return 'Manual'
     case 'izin':
-      return '📝 Izin'
+      return 'Izin'
     default:
-      return '📦 Lama'
+      return 'Lama'
   }
 }
 
@@ -38,12 +40,15 @@ export function Attendance() {
   const { data: events } = useEvents()
   const { data: members } = useMembers()
   const { isAdmin } = useAdmin()
-  const [selectedEvent, setSelectedEvent] = useState('')
+  const [params] = useSearchParams()
+  const [eventChoice, setSelectedEvent] = useState(params.get('kegiatan') ?? '')
+  const selectedEvent = events?.some(event => event.id === eventChoice) ? eventChoice : ''
   const [search, setSearch] = useState('')
   const [liveIds, setLiveIds] = useState<Set<string>>(new Set())
 
   const { data: publicRows } = useAttendanceByEvent(selectedEvent)
-  const { data: adminRows } = useAdminAttendanceByEvent(selectedEvent)
+  const adminReport = useAdminAttendanceByEvent(selectedEvent)
+  const adminRows = adminReport.data
   const attendanceRows = (isAdmin ? adminRows : publicRows) as
     | AdminAttendanceRow[]
     | undefined
@@ -212,96 +217,43 @@ export function Attendance() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
-      <h1 className="text-xl font-bold">📋 Absensi</h1>
+    <div className="max-w-4xl mx-auto space-y-5">
+      <h1 className="page-title">Absensi manual</h1>
 
-      <select
-        value={selectedEvent}
-        onChange={(e) => setSelectedEvent(e.target.value)}
-        className="w-full bg-bg-input border border-border rounded-lg px-3 py-2 text-sm text-text focus:outline-none focus:border-primary"
-      >
-        <option value="">— Pilih kegiatan —</option>
-        {events?.map((ev) => (
-          <option key={ev.id} value={ev.id}>
-            {ev.title} ({ev.date})
-          </option>
-        ))}
-      </select>
+      <EventSelect events={events} value={selectedEvent} onChange={id => {setSelectedEvent(id); setStatusFilter('all'); setSearch('')}} />
 
-      {selectedEvent && members && members.length > 0 && (
+      {selectedEvent && attendanceRows && members && members.length > 0 && (
         <div className="space-y-3">
           {/* Visual Percentage Progress Bar */}
           <div className="bg-bg-card border border-border rounded-2xl p-4 space-y-2.5 shadow-sm">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-semibold text-text">Tingkat Kehadiran: <span className="text-primary font-bold">{hadirPct}%</span></span>
-              <span className="text-text-muted">{hadir} dari {totalMembers} Anggota</span>
+            <div className="flex justify-between items-center flex-wrap gap-1 text-sm">
+              <span className="font-semibold text-text">Hadir <span className="text-primary font-bold">{hadirPct}%</span></span>
+              <span className="text-text-muted">{hadir} dari {totalMembers} anggota</span>
             </div>
             <div className="h-3 w-full rounded-full bg-bg-elevated overflow-hidden flex border border-border">
-              <div style={{ width: `${hadirPct}%` }} className="bg-success transition-all duration-500" title={`Hadir: ${hadir}`} />
-              <div style={{ width: `${izinPct}%` }} className="bg-warning transition-all duration-500" title={`Izin: ${izin}`} />
-              <div style={{ width: `${alfaPct}%` }} className="bg-danger/60 transition-all duration-500" title={`Alfa: ${totalMembers - hadir - izin}`} />
+              <div style={{ width: `${hadirPct}%` }} className="bg-[var(--attend)] transition-all duration-500" title={`Hadir: ${hadir}`} />
+              <div style={{ width: `${izinPct}%` }} className="bg-[var(--permit)] transition-all duration-500" title={`Izin: ${izin}`} />
+              <div style={{ width: `${alfaPct}%` }} className="bg-[var(--absent)] transition-all duration-500" title={`Alfa: ${totalMembers - hadir - izin}`} />
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === 'hadir' ? 'all' : 'hadir')}
-                className={`rounded-xl p-2.5 text-center transition border ${statusFilter === 'hadir' ? 'bg-success/20 border-success shadow-sm' : 'bg-success/10 border-success/30 hover:bg-success/15'}`}
-              >
-                <div className="text-base font-bold text-success">{hadir}</div>
-                <div className="text-[10px] text-text-muted">Hadir ({hadirPct}%)</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === 'izin' ? 'all' : 'izin')}
-                className={`rounded-xl p-2.5 text-center transition border ${statusFilter === 'izin' ? 'bg-warning/20 border-warning shadow-sm' : 'bg-warning/10 border-warning/30 hover:bg-warning/15'}`}
-              >
-                <div className="text-base font-bold text-warning">{izin}</div>
-                <div className="text-[10px] text-text-muted">Izin ({izinPct}%)</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter(statusFilter === 'alfa' ? 'all' : 'alfa')}
-                className={`rounded-xl p-2.5 text-center transition border ${statusFilter === 'alfa' ? 'bg-danger/20 border-danger shadow-sm' : 'bg-danger/10 border-danger/30 hover:bg-danger/15'}`}
-              >
-                <div className="text-base font-bold text-danger">{totalMembers - hadir - izin}</div>
-                <div className="text-[10px] text-text-muted">Alfa ({alfaPct}%)</div>
-              </button>
+            <div role="group" aria-label="Filter kehadiran" className="grid grid-cols-4 gap-1">
+              {([
+                ['all','Semua',totalMembers],
+                ['hadir','Hadir',hadir],
+                ['izin','Izin',izin],
+                ['alfa','Belum',totalMembers - hadir - izin],
+              ] as const).map(([id,label,count]) =>
+                <button key={id} aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}
+                  className="grid gap-1 py-2 text-sm rounded-lg text-text-muted aria-pressed:bg-primary/10 aria-pressed:text-primary hover:bg-bg">
+                  {label}<strong>{count}</strong>
+                </button>)}
             </div>
-          </div>
-
-          {/* Quick Filter Tabs */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <button
-              onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${statusFilter === 'all' ? 'bg-primary text-white border-primary shadow-sm' : 'bg-bg-card border-border text-text-muted hover:text-text'}`}
-            >
-              Semua ({totalMembers})
-            </button>
-            <button
-              onClick={() => setStatusFilter('hadir')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${statusFilter === 'hadir' ? 'bg-success text-white border-success shadow-sm' : 'bg-bg-card border-border text-text-muted hover:text-text'}`}
-            >
-              Hadir ({hadir})
-            </button>
-            <button
-              onClick={() => setStatusFilter('izin')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${statusFilter === 'izin' ? 'bg-warning text-bg border-warning shadow-sm' : 'bg-bg-card border-border text-text-muted hover:text-text'}`}
-            >
-              Izin ({izin})
-            </button>
-            <button
-              onClick={() => setStatusFilter('alfa')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${statusFilter === 'alfa' ? 'bg-danger text-white border-danger shadow-sm' : 'bg-bg-card border-border text-text-muted hover:text-text'}`}
-            >
-              Belum Absen ({totalMembers - hadir - izin})
-            </button>
           </div>
 
           {/* Search Box */}
           <div className="relative">
             <input
-              type="search"
-              placeholder="Cari nama atau RT/RW di daftar..."
+              type="search" aria-label="Cari nama atau RT/RW"
+              placeholder="Cari nama atau RT/RW"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary shadow-sm"
@@ -312,6 +264,10 @@ export function Attendance() {
 
       {!selectedEvent ? (
         <p className="text-text-muted text-sm text-center py-8">Pilih kegiatan dulu untuk mulai absen</p>
+      ) : adminReport.isError ? (
+        <p role="alert">Kehadiran belum bisa dimuat. <button className="action" onClick={() => void adminReport.refetch()}>Coba lagi</button></p>
+      ) : !attendanceRows ? (
+        <p role="status">Memuat kehadiran…</p>
       ) : !members || members.length === 0 ? (
         <p className="text-text-muted text-sm text-center py-8">Belum ada anggota. Tambah dulu di menu Anggota.</p>
       ) : (
@@ -326,15 +282,14 @@ export function Attendance() {
               return (
                 <div
                   key={m.id}
-                  className={`bg-bg-card rounded-xl px-4 py-3 border transition ${
-                    current ? statusConfig[current].bg : 'border-border'
-                  } ${liveIds.has(m.id) ? 'ring-2 ring-primary animate-pulse-dot' : ''}`}
+                  className={`bg-bg-card rounded-xl px-4 py-3 border transition border-border ${liveIds.has(m.id) ? 'ring-2 ring-primary animate-pulse-dot' : ''}`}
                 >
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2.5">
                         <input
                           type="checkbox"
+                          aria-label={'Kehadiran '+m.name}
                           checked={isPresent}
                           onChange={() =>
                             setConfirmTarget({
@@ -349,14 +304,14 @@ export function Attendance() {
                         <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary text-[10px] font-bold">
                           {getInitials(m.name)}
                         </div>
-                        <p className="font-semibold text-sm truncate flex items-center gap-1.5 text-text">
+                        <p className="font-semibold text-sm wrap-anywhere text-text">
                           {m.name}
-                          {m.group && <span className="text-text-muted text-xs font-normal">({m.group})</span>}
+                          {m.group && <span className="ml-1 text-text-muted text-xs font-normal">({m.group})</span>}
                         </p>
                       </div>
                       {row && isPresent && (
                         <div className="mt-1.5 ml-14 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-text-muted">
-                          <span>⏱ {formatTime(row.check_in_at ?? row.submitted_at)}</span>
+                          <span>{formatTime(row.check_in_at ?? row.submitted_at)}</span>
                           <span>{sourceLabel(row.attendance_source)}</span>
                           {row.attendance_source === 'member_signature' && (
                             <button
@@ -371,7 +326,7 @@ export function Attendance() {
                       )}
                       {row?.note && (
                         <p className="text-warning text-xs truncate mt-0.5 ml-14 font-medium">
-                          📝 {row.note}
+                          {row.note}
                         </p>
                       )}
                     </div>
@@ -379,6 +334,7 @@ export function Attendance() {
                       {(['hadir', 'izin', 'alfa'] as AttendanceStatus[]).map((s) => (
                         <button
                           key={s}
+                          aria-pressed={current === s}
                           onClick={() => {
                             if (s === 'izin') {
                               setNoteModal({ memberId: m.id, memberName: m.name })
@@ -387,7 +343,7 @@ export function Attendance() {
                               setStatus(m.id, s)
                             }
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                          className={`flex-1 min-h-11 px-3 py-1 rounded-lg text-sm font-medium border transition ${
                             current === s
                               ? statusConfig[s].bg + ' ' + statusConfig[s].color
                               : 'border-border text-text-muted hover:border-white/20'
@@ -458,7 +414,7 @@ export function Attendance() {
       {noteModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
           <div className="bg-bg-card rounded-xl p-4 w-full max-w-sm space-y-3 border border-border">
-            <h3 className="font-medium text-sm">📝 Alasan Izin — {noteModal.memberName}</h3>
+            <h3 className="font-medium text-sm">Alasan Izin — {noteModal.memberName}</h3>
             <textarea
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
@@ -490,7 +446,7 @@ export function Attendance() {
       {sigViewer && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
           <div className="bg-bg-card rounded-xl p-4 w-full max-w-sm space-y-3 border border-border">
-            <h3 className="font-medium text-sm">✍️ Tanda tangan — {sigViewer.memberName}</h3>
+            <h3 className="font-medium text-sm">Tanda tangan — {sigViewer.memberName}</h3>
             {sigLoading ? (
               <p className="text-text-muted text-sm text-center py-8">Memuat...</p>
             ) : sigError ? (

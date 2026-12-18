@@ -1,0 +1,262 @@
+.shell {
+  --rail-width: 232px;
+  padding-left: var(--rail-width);
+  min-height: 100dvh;
+}
+.rail,
+.drawer > div {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-elevated);
+  padding: 24px 16px 18px;
+  gap: 26px;
+}
+.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  border-right: 1px solid var(--line);
+  width: var(--rail-width);
+  overflow-y: auto;
+  z-index: 20;
+}
+.brand-row,
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  gap: 10px;
+  margin-left: 9px;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.brand small {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+.rail-links,
+.rail-end {
+  display: grid;
+  gap: 3px;
+}
+.rail-links h2 {
+  color: var(--color-text-muted);
+  margin: 21px 13px 6px;
+  font-size: 13px;
+  font-weight: 530;
+}
+.rail-links a,
+.rail-end :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 14px;
+  font-weight: 530;
+  color: var(--color-text-muted);
+  padding: 0 13px;
+  min-height: 44px;
+  border-radius: 10px;
+  transition: background-color 160ms;
+}
+.rail-links a:hover,
+.rail-end :is(a, button):hover {
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+.rail-links a.active,
+.rail-end a.active {
+  color: var(--color-primary);
+  font-weight: 650;
+  background: var(--soft);
+}
+.rail-end {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.workspace {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 32px 3.4% 60px;
+  outline: none;
+}
+.mobile-head,
+.thumb {
+  display: none;
+}
+.drawer {
+  margin: 0 0 0 auto;
+  width: min(85vw, 320px);
+  color: var(--color-text);
+  height: 100dvh;
+  max-height: 100dvh;
+  background: var(--color-bg-elevated);
+  overscroll-behavior: contain;
+}
+.drawer > div {
+  min-height: 100%;
+  padding-block: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-bottom));
+}
+.drawer::backdrop {
+  background: #051c19a6;
+}
+body:has(.drawer[open]) {
+  overflow: hidden;
+}
+@media (max-width: 1023px) {
+  .shell {
+    padding: 0;
+  }
+  .rail {
+    display: none;
+  }
+  .workspace {
+    padding: 22px 4% calc(96px + env(safe-area-inset-bottom));
+    max-width: 930px;
+  }
+  .mobile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 4% 10px;
+    background: var(--color-bg-elevated);
+    border-bottom: 1px solid var(--line);
+  }
+  .mobile-head .brand {
+    margin: 0;
+    font-size: 17px;
+  }
+  .mobile-head .crest {
+    width: 37px;
+    height: 37px;
+  }
+  .mobile-head .brand small {
+    margin: 0;
+  }
+  .thumb {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--color-bg-elevated);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    z-index: 40;
+  }
+  .thumb :is(a, button) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    min-height: 65px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .thumb .active {
+    color: var(--color-primary);
+    font-weight: 700;
+    box-shadow: inset 0 3px var(--color-primary);
+  }
+  html {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+.crest {
+  display: block;
+  position: relative;
+  width: 43px;
+  height: 43px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.crest img {
+  position: absolute;
+  width: 175%;
+  max-width: none;
+  height: auto;
+  top: -21%;
+  left: -37.5%;
+  clip-path: inset(0 0 33.5%);
+}
+@media (max-width: 1023px) {
+  .workspace,
+  .mobile-head {
+    padding-inline: max(4%, env(safe-area-inset-left)) max(4%, env(safe-area-inset-right));
+  }
+  .thumb {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}
+@media (min-width: 600px) and (max-width: 1023px) and (max-height: 540px) {
+  .shell {
+    padding-left: calc(74px + env(safe-area-inset-left));
+  }
+  .thumb {
+    inset: 0 auto 0 0;
+    grid-template-columns: 74px;
+    grid-template-rows: repeat(5, 1fr);
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: 0;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+  }
+  .thumb :is(a, button) {
+    min-height: 52px;
+    gap: 2px;
+  }
+  .thumb .active {
+    box-shadow: inset 3px 0 var(--color-primary);
+  }
+  .mobile-head {
+    padding: 4px max(3%, env(safe-area-inset-right)) 4px 3%;
+  }
+  .workspace {
+    padding: 16px max(3%, env(safe-area-inset-right)) 32px 3%;
+  }
+  .board-title p {
+    display: none;
+  }
+  .event-scene .scene-content {
+    padding-block: 12px 16px;
+    width: 83%;
+  }
+  .event-scene h2 {
+    font-size: 22px;
+  }
+  .event-scene .event-actions {
+    margin-top: 12px;
+  }
+  html {
+    scroll-padding-bottom: 20px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 819px) {
+  .rail {
+    gap: 14px;
+    padding-block: 16px 10px;
+  }
+  .rail-links h2 {
+    margin-block: 10px 1px;
+  }
+  .rail-links,
+  .rail-end {
+    gap: 1px;
+  }
+  .rail-end {
+    padding-top: 8px;
+  }
+}
+@media (orientation: landscape) {
+  .drawer > div {
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+}

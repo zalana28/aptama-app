@@ -1,7 +1,6 @@
-import { useEffect, useState, Suspense, lazy } from 'react'
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AnimatePresence, motion } from 'framer-motion'
 import { AdminProvider } from './hooks/AdminProvider'
 import { ThemeProvider } from './hooks/ThemeContext'
 import { AppShell } from './layouts/AppShell'
@@ -9,7 +8,6 @@ import { AdminGate } from './components/AdminGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Logo } from './components/Logo'
 import { isConfigured } from './lib/supabase'
-import { SplashScreen } from './components/SplashScreen'
 
 // Lazy-load pages to reduce initial bundle size.
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })))
@@ -34,14 +32,13 @@ const queryClient = new QueryClient({
     },
   },
 })
-const SPLASH_DURATION_MS = 3000
 
 function SetupNotice() {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 hero-bg">
+    <div className="min-h-screen flex items-center justify-center px-4">
       <div className="max-w-md text-center space-y-4">
-        <Logo size={64} className="mx-auto glow-green rounded-2xl" />
-        <h1 className="text-xl font-heading font-bold gradient-text">APTAMA</h1>
+        <Logo size={64} className="mx-auto rounded-2xl" />
+        <h1 className="text-xl font-heading font-bold text-primary">APTAMA</h1>
         <p className="text-text-secondary text-sm">
           Aplikasi belum dikonfigurasi. Set environment variables Supabase di Vercel.
         </p>
@@ -52,8 +49,8 @@ function SetupNotice() {
 
 function PageLoader() {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="h-10 w-10 rounded-full border-2 border-white/10 border-t-primary border-r-secondary animate-spin" />
+    <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="Memuat halaman">
+      <div className="h-10 w-10 rounded-full border-2 border-border border-t-primary animate-spin" />
     </div>
   )
 }
@@ -73,23 +70,8 @@ function NotFound() {
   )
 }
 
-function useSplash() {
-  const [showSplash, setShowSplash] = useState(true)
-  useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), SPLASH_DURATION_MS)
-    return () => clearTimeout(timer)
-  }, [])
-  return showSplash
-}
-
 function MainApp() {
-  if (!isConfigured) {
-    return (
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
-        <SetupNotice />
-      </motion.div>
-    )
-  }
+  if (!isConfigured) return <SetupNotice />
 
   return (
     <AdminProvider>
@@ -121,18 +103,11 @@ function MainApp() {
 }
 
 function App() {
-  const showSplash = useSplash()
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <ErrorBoundary>
-          <AnimatePresence mode="wait">
-            {showSplash ? (
-              <SplashScreen key="splash" />
-            ) : (
-              <MainApp key="main" />
-            )}
-          </AnimatePresence>
+          <MainApp />
         </ErrorBoundary>
       </ThemeProvider>
     </QueryClientProvider>

@@ -1,3 +1,5 @@
+import { EventSelect } from '../components/EventSelect'
+import { useSearchParams } from 'react-router-dom'
 import { useState, useEffect, useMemo } from 'react'
 import { useQueryClient, useQuery } from '@tanstack/react-query'
 import { QRCodeSVG } from 'qrcode.react'
@@ -7,7 +9,6 @@ import {
   Copy,
   Check,
   Printer,
-  Sparkles,
   Clock,
   StopCircle,
   AlertTriangle,
@@ -56,7 +57,9 @@ export function GenerateQR() {
   const { isAdmin } = useAdmin()
   const closeQr = useCloseCheckinQr()
 
-  const [selectedEvent, setSelectedEvent] = useState('')
+  const [params] = useSearchParams()
+  const [eventChoice, setSelectedEvent] = useState(params.get('kegiatan') ?? '')
+  const selectedEvent = events?.some(event => event.id === eventChoice) ? eventChoice : ''
   const [duration, setDuration] = useState(120)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -83,10 +86,10 @@ export function GenerateQR() {
 
   // Auto-set selected event if there's an active QR
   useEffect(() => {
-    if (activeQrEvent?.event_id && !selectedEvent) {
+    if (activeQrEvent?.event_id && !eventChoice) {
       setSelectedEvent(activeQrEvent.event_id)
     }
-  }, [activeQrEvent, selectedEvent])
+  }, [activeQrEvent, eventChoice])
 
   const activeEventId = activeQrEvent?.event_id || selectedEvent
   const currentEvent = events.find((e) => e.id === activeEventId)
@@ -292,17 +295,9 @@ export function GenerateQR() {
     : ''
 
   return (
-    <div className="max-w-xl mx-auto px-4 py-6 space-y-5">
-      {/* Header */}
-      <div className="text-center space-y-1.5">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/15 text-primary shadow-sm">
-          <QrCode size={28} />
-        </div>
-        <h1 className="text-2xl font-bold text-text">Sesi QR Presensi</h1>
-        <p className="text-xs text-text-muted max-w-xs mx-auto">
-          Aktifkan QR absensi, pantau siapa saja yang hadir realtime, dan tutup sesi kapan saja.
-        </p>
-      </div>
+    <div className="task-page">
+      <h1 className="page-title">QR presensi</h1>
+      <p className="text-text-muted text-sm">Pilih kegiatan dan durasi sesi. Setelah QR aktif, kamu bisa memantau kehadiran di sini.</p>
 
       {/* If Active QR exists */}
       {activeQrEvent ? (
@@ -538,7 +533,7 @@ export function GenerateQR() {
                           </p>
                           <p className="text-[10px] text-text-muted flex items-center gap-1 truncate">
                             {isHadir ? (
-                              <span>⏱ {formatTime(item.row?.check_in_at ?? item.row?.submitted_at)}</span>
+                              <span>{formatTime(item.row?.check_in_at ?? item.row?.submitted_at)}</span>
                             ) : isIzin ? (
                               <span className="text-warning">📝 Izin {item.row?.note ? `(${item.row.note})` : ''}</span>
                             ) : (
@@ -582,33 +577,24 @@ export function GenerateQR() {
         </motion.div>
       ) : (
         /* Generator Form when no QR is active */
-        <div className="bg-bg-card rounded-3xl p-5 border border-border space-y-4 shadow-sm">
+        <div className="panel task-form space-y-5">
           <div>
             <label className="text-xs font-semibold text-text-muted mb-1 block">Pilih Kegiatan *</label>
-            <select
-              value={selectedEvent}
-              onChange={(e) => setSelectedEvent(e.target.value)}
-              className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-primary shadow-sm"
-            >
-              <option value="">— Pilih kegiatan —</option>
-              {events.map((ev) => (
-                <option key={ev.id} value={ev.id}>{ev.title} ({ev.date})</option>
-              ))}
-            </select>
+            <EventSelect events={events} value={selectedEvent} onChange={setSelectedEvent} />
           </div>
 
           <div>
             <label className="text-xs font-semibold text-text-muted mb-1 block">Durasi Aktif QR</label>
             <select
-              value={duration}
+              aria-label="Durasi aktif QR" value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
               className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-primary shadow-sm"
             >
-              <option value={30}>⏱ 30 Menit</option>
-              <option value={60}>⏱ 1 Jam</option>
-              <option value={120}>⏱ 2 Jam (Direkomendasikan)</option>
-              <option value={240}>⏱ 4 Jam</option>
-              <option value={480}>⏱ 8 Jam</option>
+              <option value={30}>30 menit</option>
+              <option value={60}>1 jam</option>
+              <option value={120}>2 jam</option>
+              <option value={240}>4 jam</option>
+              <option value={480}>8 jam</option>
             </select>
           </div>
 
@@ -621,10 +607,10 @@ export function GenerateQR() {
           <button
             onClick={handleGenerate}
             disabled={loading || !selectedEvent}
-            className="w-full flex items-center justify-center gap-2 bg-primary text-white px-4 py-3.5 rounded-xl text-sm font-semibold hover:bg-primary-light transition disabled:opacity-50 active:scale-95 shadow-md shadow-primary/20"
+            className="action primary w-full"
           >
-            <Sparkles size={16} />
-            <span>{loading ? 'Membuat QR...' : 'Aktifkan & Tampilkan QR Code'}</span>
+            <QrCode size={18} />
+            <span>{loading ? 'Membuat QR...' : 'Aktifkan QR presensi'}</span>
           </button>
         </div>
       )}

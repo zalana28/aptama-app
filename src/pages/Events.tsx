@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+import { CalendarDays, Pencil, Trash2, ArrowUpRight, Plus } from 'lucide-react'
+import { needsDateCheck, dayLabel } from '../lib/attendanceSummary'
 import { useState } from 'react'
 import { useEvents, useAddEvent, useUpdateEvent, useDeleteEvent } from '../hooks/useEvents'
 import { useAdmin } from '../hooks/useAdmin'
@@ -9,22 +12,14 @@ type FormData = { title: string; date: string; time: string; location: string }
 const emptyForm: FormData = { title: '', date: '', time: '', location: '' }
 
 function sisaHari(tanggal: string): number {
+  if (needsDateCheck(tanggal)) return NaN
   const ms = new Date(tanggal + 'T00:00:00').getTime() - Date.now()
   return Math.ceil(ms / (1000 * 60 * 60 * 24))
 }
 
-function formatDate(d: string): string {
-  return new Date(d + 'T00:00:00').toLocaleDateString('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
-
 export function Events() {
   const { isAdmin } = useAdmin()
-  const { data: events, isLoading } = useEvents()
+  const { data: events, isLoading, isError, refetch } = useEvents()
   const addEvent = useAddEvent()
   const updateEvent = useUpdateEvent()
   const deleteEvent = useDeleteEvent()
@@ -42,6 +37,7 @@ export function Events() {
   }
 
   function startEdit(ev: Event) {
+    window.scrollTo(0, 0)
     setEditingId(ev.id)
     setForm({ title: ev.title, date: ev.date, time: ev.time ?? '', location: ev.location ?? '' })
     setShowForm(true)
@@ -94,34 +90,34 @@ export function Events() {
   }
 
   // Pisahkan upcoming vs lampau
-  const upcoming = events?.filter((ev) => sisaHari(ev.date) >= 0) ?? []
+  const upcoming = events?.filter((ev) => sisaHari(ev.date) >= 0).reverse() ?? []
+  const unchecked = events?.filter((ev) => needsDateCheck(ev.date)) ?? []
   const past = events?.filter((ev) => sisaHari(ev.date) < 0) ?? []
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
+    <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold">📅 Kegiatan</h1>
-          <p className="text-xs text-text-muted mt-0.5">Jadwal kegiatan kepemudaan APTAMA</p>
+          <h1 className="page-title">Kegiatan</h1>
+          <p className="text-sm text-text-muted mt-1">Jadwal kegiatan kepemudaan APTAMA</p>
         </div>
         {isAdmin && !showForm && (
-          <button
-            onClick={() => setShowForm(true)}
-            className="bg-primary text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-light transition shadow-md shadow-primary/20 active:scale-95"
-          >
-            + Tambah
+          <button onClick={() => setShowForm(true)} className="action primary">
+            <Plus size={17} /> Tambah
           </button>
         )}
       </div>
 
       {/* Form (Admin only) */}
       {isAdmin && showForm && (
-        <form onSubmit={handleSubmit} className="bg-bg-card rounded-2xl p-4 space-y-3 border border-border shadow-sm">
-          <h2 className="font-semibold text-sm">
-            {editingId ? '✏️ Edit Kegiatan' : '➕ Kegiatan Baru'}
-          </h2>
+        <form
+          onSubmit={handleSubmit}
+          className="bg-bg-card rounded-2xl p-4 space-y-3 border border-border shadow-sm"
+        >
+          <h2 className="font-semibold text-sm">{editingId ? 'Edit kegiatan' : 'Kegiatan baru'}</h2>
           <input
             type="text"
+            aria-label="Nama kegiatan"
             placeholder="Nama kegiatan *"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -134,6 +130,7 @@ export function Events() {
               <label className="text-xs text-text-muted mb-1 block">Tanggal *</label>
               <input
                 type="date"
+                aria-label="Tanggal"
                 value={form.date}
                 onChange={(e) => setForm({ ...form, date: e.target.value })}
                 className="w-full bg-bg-input border border-border rounded-xl px-3 py-2 text-sm text-text focus:outline-none focus:border-primary"
@@ -144,6 +141,7 @@ export function Events() {
               <label className="text-xs text-text-muted mb-1 block">Jam Mulai</label>
               <input
                 type="time"
+                aria-label="Jam mulai"
                 value={form.time}
                 onChange={(e) => setForm({ ...form, time: e.target.value })}
                 className="w-full bg-bg-input border border-border rounded-xl px-3 py-2 text-sm text-text focus:outline-none focus:border-primary"
@@ -152,6 +150,7 @@ export function Events() {
           </div>
           <input
             type="text"
+            aria-label="Lokasi"
             placeholder="Lokasi (opsional)"
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
@@ -181,130 +180,76 @@ export function Events() {
         </form>
       )}
 
-      {/* List */}
+      {errorMsg && !showForm && (
+        <p role="alert" className="text-danger">
+          {errorMsg}
+        </p>
+      )}
       {isLoading ? (
-        <p className="text-text-muted text-sm text-center py-8">Memuat kegiatan...</p>
-      ) : events && events.length > 0 ? (
-        <div className="space-y-6">
-          {/* Upcoming */}
-          {upcoming.length > 0 && (
-            <div className="space-y-2.5">
-              <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider px-1">Akan Datang ({upcoming.length})</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {upcoming.map((ev) => {
-                  const hari = sisaHari(ev.date)
-                  return (
-                    <div
-                      key={ev.id}
-                      className="bg-bg-card rounded-2xl p-4 border border-primary/30 shadow-xs flex flex-col justify-between"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <span className="inline-block text-[10px] font-bold text-primary px-2 py-0.5 rounded-md bg-primary/10 mb-1.5">
-                            {hari === 0 ? '🔥 Hari ini!' : `⏱ ${hari} hari lagi`}
-                          </span>
-                          <p className="font-bold text-sm text-text leading-snug">{ev.title}</p>
-                          <p className="text-text-muted text-xs mt-1">
-                            📅 {formatDate(ev.date)}
-                          </p>
-                          {ev.time && (
-                            <p className="text-text-muted text-xs mt-0.5">
-                              ⏰ {ev.time} WIB
-                            </p>
-                          )}
-                          {ev.location && (
-                            <p className="text-text-muted text-xs mt-0.5 flex items-center gap-1 truncate">
-                              📍 <span>{ev.location}</span>
-                            </p>
-                          )}
-                        </div>
-                        {isAdmin && (
-                          <div className="flex gap-1 shrink-0">
-                            <button
-                              onClick={() => startEdit(ev)}
-                              className="p-1.5 rounded-xl text-text-muted hover:text-primary hover:bg-primary/10 transition text-xs active:scale-95"
-                              title="Edit"
-                              aria-label={`Edit ${ev.title}`}
-                            >
-                              ✏️
-                            </button>
-                            <button
-                              onClick={() => handleDelete(ev.id, ev.title)}
-                              className="p-1.5 rounded-xl text-text-muted hover:text-danger hover:bg-danger/10 transition text-xs active:scale-95"
-                              title="Hapus"
-                              aria-label={`Hapus ${ev.title}`}
-                            >
-                              🗑️
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Past */}
-          {past.length > 0 && (
-            <div className="space-y-2.5 pt-2">
-              <h2 className="text-xs font-bold text-text-muted uppercase tracking-wider px-1">Sudah Lewat ({past.length})</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {past.map((ev) => (
+        <p role="status">Memuat kegiatan…</p>
+      ) : isError ? (
+        <button className="action" onClick={() => void refetch()}>
+          Coba muat ulang kegiatan
+        </button>
+      ) : !events?.length ? (
+        <p>Belum ada kegiatan terjadwal.</p>
+      ) : (
+        [
+          { title: 'Agenda terdekat', items: upcoming },
+          { title: 'Kegiatan sebelumnya', items: past },
+          { title: 'Periksa tahun kegiatan', items: unchecked },
+        ].map(
+          (section) =>
+            section.items.length > 0 && (
+              <section key={section.title} className="panel">
+                <h2 className="text-lg px-5 py-4">{section.title}</h2>
+                {section.items.map((ev) => (
                   <div
                     key={ev.id}
-                    className="bg-bg-card rounded-2xl p-4 border border-border opacity-75 flex flex-col justify-between"
+                    className="flex items-center flex-wrap gap-3 border-t border-border px-5 py-4"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-sm text-text leading-snug">{ev.title}</p>
-                        <p className="text-text-muted text-xs mt-1">
-                          📅 {formatDate(ev.date)}
-                        </p>
-                        {ev.location && (
-                          <p className="text-text-muted text-xs mt-0.5 truncate">
-                            📍 {ev.location}
-                          </p>
-                        )}
-                      </div>
+                    <div className="grow min-w-0">
+                      <h3 className="font-semibold wrap-anywhere">{ev.title}</h3>
+                      <p className="flex items-center gap-2 text-sm text-text-muted mt-1">
+                        <CalendarDays size={16} />
+                        {dayLabel(ev.date)}
+                        {ev.time && ' · ' + ev.time.slice(0, 5) + ' WIB'}
+                        {sisaHari(ev.date) === 0
+                          ? ' · Hari ini'
+                          : sisaHari(ev.date) > 0 && ' · ' + sisaHari(ev.date) + ' hari lagi'}
+                      </p>
+                      {ev.location && (
+                        <p className="mt-1 text-sm text-text-muted wrap-anywhere">{ev.location}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2 items-center">
+                      <Link className="action" to={'/rekap?kegiatan=' + ev.id}>
+                        Rekap <ArrowUpRight size={16} />
+                      </Link>
                       {isAdmin && (
-                        <div className="flex gap-1 shrink-0">
+                        <>
                           <button
                             onClick={() => startEdit(ev)}
-                            className="p-1.5 rounded-xl text-text-muted hover:text-primary hover:bg-primary/10 transition text-xs active:scale-95"
-                            title="Edit"
-                            aria-label={`Edit ${ev.title}`}
+                            className="icon-btn"
+                            aria-label={'Edit ' + ev.title + ' ' + ev.date}
                           >
-                            ✏️
+                            <Pencil size={16} />
                           </button>
                           <button
-                            onClick={() => handleDelete(ev.id, ev.title)}
-                            className="p-1.5 rounded-xl text-text-muted hover:text-danger hover:bg-danger/10 transition text-xs active:scale-95"
-                            title="Hapus"
-                            aria-label={`Hapus ${ev.title}`}
+                            onClick={() => handleDelete(ev.id, ev.title + ' · ' + ev.date)}
+                            className="icon-btn"
+                            aria-label={'Hapus ' + ev.title + ' ' + ev.date}
                           >
-                            🗑️
+                            <Trash2 size={16} className="text-danger" />
                           </button>
-                        </div>
+                        </>
                       )}
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-          <p className="text-text-muted text-xs text-center pt-2">
-            {events.length} kegiatan tercatat
-          </p>
-        </div>
-      ) : (
-        <div className="text-center py-12 space-y-2 bg-bg-card border border-border rounded-2xl p-6">
-          <p className="text-text-muted text-sm font-medium">Belum ada kegiatan</p>
-          <p className="text-text-muted text-xs">
-            {isAdmin ? 'Tekan tombol + Tambah untuk membuat jadwal kegiatan' : 'Belum ada kegiatan yang dijadwalkan oleh pengurus'}
-          </p>
-        </div>
+              </section>
+            ),
+        )
       )}
     </div>
   )

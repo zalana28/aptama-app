@@ -1,83 +1,79 @@
 import { useState } from 'react'
-import { KeyRound } from 'lucide-react'
+import { Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAdmin } from '../hooks/useAdmin'
 import { loginErrorMessage } from '../lib/admin'
 
 export function ModeKetuaGate() {
-  const [pinInput, setPinInput] = useState('')
+  const [pin, setPin] = useState('')
+  const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const { login } = useAdmin()
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setError('')
-
-    if (!pinInput.trim()) {
-      setError('Masukkan PIN dulu')
-      return
-    }
-
+    if (loading || !pin.trim()) return
     setLoading(true)
-
+    setError('')
     try {
-      const result = await login(pinInput.trim())
+      const result = await login(pin.trim())
       if (!result.ok) setError(loginErrorMessage(result))
-    } catch (err: unknown) {
-      setError('Gagal verifikasi: ' + (err instanceof Error ? err.message : 'error'))
+    } catch {
+      setError('PIN belum dapat diperiksa. Cek koneksi lalu coba lagi.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4 py-6">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-center space-y-3">
-          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/15 text-primary">
-            <KeyRound size={32} />
-          </div>
-          <h1 className="text-2xl font-bold">Mode Ketua</h1>
-          <p className="text-sm text-text-muted">
-            Masukkan PIN untuk mengakses menu pengurus.
+    <div className="grid min-h-[70dvh] place-items-center">
+      <div className="panel w-full max-w-md overflow-hidden">
+        <img src="/pucanganom.webp" alt="" className="w-full aspect-[3/1] object-cover" />
+        <form onSubmit={handleSubmit} className="space-y-5 p-6 sm:p-8">
+          <h1 className="page-title">Mode ketua</h1>
+          <p className="text-text-muted text-sm">
+            Masukkan PIN untuk mengelola kegiatan, anggota, dan presensi.
           </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-xs text-text-muted mb-1 block">
-              PIN Ketua
+            <label htmlFor="pin" className="font-semibold text-sm">
+              PIN ketua
             </label>
-            <input
-              type="password"
-              inputMode="numeric"
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Masukkan PIN"
-              className="w-full bg-bg-input border border-border rounded-xl px-4 py-3 text-center text-lg tracking-[0.3em] text-text focus:outline-none focus:border-primary shadow-sm"
-              required
-              autoFocus
-            />
-          </div>
-
-          {error && (
-            <div className="bg-danger/10 border border-danger/30 rounded-xl p-3">
-              <p className="text-danger text-xs font-medium">⚠️ {error}</p>
+            <div className="relative mt-2">
+              <input
+                id="pin"
+                type={visible ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete="current-password"
+                value={pin}
+                onChange={(e) => {
+                  setPin(e.target.value)
+                  setError('')
+                }}
+                required
+                aria-invalid={!!error}
+                aria-describedby={error ? 'pin-error' : undefined}
+                className="w-full border border-border rounded-xl bg-bg-input py-3 pl-4 pr-14 text-lg tracking-widest"
+              />
+              <button
+                type="button"
+                aria-label={visible ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                onClick={() => setVisible(!visible)}
+                className="absolute inset-y-0 right-1 w-12 grid place-items-center text-text-muted"
+              >
+                {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
             </div>
+          </div>
+          {error && (
+            <p role="alert" id="pin-error" className="text-danger text-sm">
+              {error}
+            </p>
           )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-primary text-white px-4 py-3.5 rounded-xl text-sm font-semibold hover:bg-primary-light transition disabled:opacity-50 active:scale-95 shadow-lg shadow-primary/20"
-          >
-            {loading ? 'Memverifikasi...' : '🔓 Masuk Mode Ketua'}
+          <button type="submit" disabled={loading || !pin.trim()} className="action primary w-full">
+            <LockKeyhole size={17} />
+            {loading ? 'Memeriksa PIN…' : 'Masuk mode ketua'}
           </button>
         </form>
-
-        <p className="text-xs text-text-muted text-center">
-          Ganti PIN default segera setelah login pertama kali.
-        </p>
       </div>
     </div>
   )

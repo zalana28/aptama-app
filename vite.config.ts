@@ -24,7 +24,7 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         background_color: '#0B0F0D',
         theme_color: '#1B7A3D',
         categories: ['productivity', 'utilities', 'education'],
@@ -81,43 +81,20 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webp}'],
+        globIgnores: ['**/screenshots/**', '**/logos/originals/**'],
         // Jangan cache Supabase API
         navigateFallbackDenylist: [/^\/api/, /supabase\.co/],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-stylesheets',
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'google-fonts-webfonts',
-              expiration: {
-                maxEntries: 30,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-            },
-          },
-        ],
       },
     }),
   ],
   build: {
-    chunkSizeWarningLimit: 500,
     rollupOptions: {
       output: {
         manualChunks(id) {
-          // Code-split vendor libraries by domain to keep initial bundle light
-          if (id.includes('xlsx') || id.includes('jspdf')) return 'export-vendors'
-          if (id.includes('framer-motion')) return 'motion'
-          if (id.includes('qrcode.react')) return 'qr'
-          if (id.includes('react-router-dom')) return 'router'
-          if (id.includes('node_modules')) return 'vendor'
+          // Keep export modules behind their own dynamic imports.
+          if (id.includes('/node_modules/@supabase/')) return 'supabase'
+          if (id.includes('/node_modules/react-dom/')) return 'react-dom'
         },
       },
     },

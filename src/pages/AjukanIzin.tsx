@@ -1,18 +1,13 @@
+import { EventSelect } from '../components/EventSelect'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { FileText, CheckCircle2, ShieldCheck, Send } from 'lucide-react'
+import { LockKeyhole, CheckCircle2, ShieldCheck, Send } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useEvents } from '../hooks/useEvents'
 import { useMembers } from '../hooks/useMembers'
 
-const quickReasons = [
-  '🤒 Sakit / Kurang Sehat',
-  '👨‍👩‍👧‍👦 Acara Keluarga',
-  '💼 Bekerja / Tugas Lembur',
-  '🚗 Sedang di Luar Kota',
-  '📚 Kuliah / Ujian',
-]
+const quickReasons = ['Sakit', 'Acara keluarga', 'Bekerja', 'Di luar kota', 'Kuliah atau ujian']
 
 export function AjukanIzin() {
   const { data: members = [] } = useMembers()
@@ -110,23 +105,15 @@ export function AjukanIzin() {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-md mx-auto px-4 py-6 space-y-5"
+      className="task-page"
     >
-      <div className="text-center space-y-1.5">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-secondary/15 text-secondary shadow-sm">
-          <FileText size={28} />
-        </div>
-        <h1 className="text-2xl font-bold text-text">Form Pengajuan Izin</h1>
-        <p className="text-xs text-text-muted max-w-xs mx-auto">
-          Berhalangan hadir kegiatan? Konfirmasi alasanmu ke ketua.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <h1 className="page-title">Ajukan izin</h1>
+      <p className="text-text-muted text-sm">Pilih kegiatan dan beri tahu ketua alasanmu berhalangan hadir.</p>
+      <form onSubmit={handleSubmit} className="panel task-form space-y-5">
         <div>
           <label className="text-xs font-semibold text-text-muted mb-1 block">Nama Anggota *</label>
           <select
-            value={memberId}
+            aria-label="Nama anggota" value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
             className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-primary shadow-sm"
             required
@@ -140,17 +127,7 @@ export function AjukanIzin() {
 
         <div>
           <label className="text-xs font-semibold text-text-muted mb-1 block">Pilih Kegiatan *</label>
-          <select
-            value={eventId}
-            onChange={(e) => setEventId(e.target.value)}
-            className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-sm text-text focus:outline-none focus:border-primary shadow-sm"
-            required
-          >
-            <option value="">— Pilih kegiatan —</option>
-            {events.map((ev) => (
-              <option key={ev.id} value={ev.id}>{ev.title} ({ev.date})</option>
-            ))}
-          </select>
+          <EventSelect events={events} required value={eventId} onChange={setEventId} />
         </div>
 
         <div>
@@ -165,7 +142,7 @@ export function AjukanIzin() {
                 key={qr}
                 type="button"
                 onClick={() => setReason(qr)}
-                className={`text-[11px] px-2.5 py-1 rounded-lg border transition ${reason === qr ? 'bg-secondary/20 border-secondary text-text font-semibold' : 'bg-bg-card border-border text-text-muted hover:border-secondary/40'}`}
+                className={`min-h-11 text-sm px-3 py-2 rounded-lg border transition ${reason === qr ? 'bg-primary/10 border-primary text-text font-semibold' : 'bg-bg-card border-border text-text-muted hover:border-primary'}`}
               >
                 {qr}
               </button>
@@ -173,16 +150,16 @@ export function AjukanIzin() {
           </div>
 
           <textarea
-            value={reason}
+            aria-label="Alasan izin" value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Tulis alasan izin secara spesifik..."
             rows={3}
             required
             className="w-full bg-bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary shadow-sm"
           />
-          <p className="text-[11px] text-text-muted mt-1 flex items-center gap-1">
-            <span>🔒</span>
-            <span>Alasan ini bersifat privat dan hanya dapat dibaca oleh Ketua.</span>
+          <p className="text-sm text-text-muted mt-1 flex items-center gap-1">
+            <LockKeyhole size={15}/>
+            <span>Ketua dapat melihat alasan izinmu.</span>
           </p>
         </div>
 
@@ -195,7 +172,7 @@ export function AjukanIzin() {
         <button
           type="submit"
           disabled={loading || !memberId || !eventId}
-          className="w-full flex items-center justify-center gap-2 bg-warning text-bg px-4 py-3.5 rounded-xl text-sm font-semibold hover:bg-warning/80 transition disabled:opacity-50 active:scale-95 shadow-md shadow-warning/20"
+          className="action primary w-full"
         >
           <Send size={16} />
           <span>{loading ? 'Mengirim Izin...' : 'Kirim Pengajuan Izin'}</span>

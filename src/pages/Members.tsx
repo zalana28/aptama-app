@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, UserPlus, Edit3, Trash2, Users } from 'lucide-react'
+import { Search, X, UserPlus, Edit3, Trash2 } from 'lucide-react'
 import { useAdminMembers, useAddMember, useUpdateMember, useDeleteMember } from '../hooks/useMembers'
 import { errorMessage } from '../lib/errors'
 import type { AdminMember } from '../hooks/useMembers'
@@ -16,7 +16,7 @@ function getInitials(name: string): string {
 }
 
 export function Members() {
-  const { data: members = [], isLoading } = useAdminMembers()
+  const { data: members = [], isLoading, isError, refetch } = useAdminMembers()
   const addMember = useAddMember()
   const updateMember = useUpdateMember()
   const deleteMember = useDeleteMember()
@@ -34,7 +34,7 @@ export function Members() {
       (m) =>
         m.name.toLowerCase().includes(q) ||
         (m.group ?? '').toLowerCase().includes(q) ||
-        (m.phone ?? '').toLowerCase().includes(q)
+        (m.phone ?? '').toLowerCase().includes(q),
     )
   }, [members, search])
 
@@ -46,6 +46,7 @@ export function Members() {
   }
 
   function startEdit(m: AdminMember) {
+    window.scrollTo(0, 0)
     setEditingId(m.id)
     setForm({ name: m.name, group: m.group ?? '', phone: m.phone ?? '' })
     setShowForm(true)
@@ -96,25 +97,19 @@ export function Members() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="space-y-0.5">
-          <h1 className="text-xl font-bold text-text flex items-center gap-2">
-            <Users size={22} className="text-primary" />
-            <span>Kelola Anggota</span>
-          </h1>
-          <p className="text-xs text-text-muted">
-            Total {members.length} pemuda terdaftar di APTAMA
-          </p>
+          <h1 className="page-title">Anggota</h1>
+          {!isError && !isLoading && (
+            <p className="text-sm text-text-muted">{members.length} anggota terdaftar</p>
+          )}
         </div>
         {!showForm && (
-          <button
-            onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 bg-primary text-white px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-primary-light transition shadow-sm active:scale-95"
-          >
+          <button onClick={() => setShowForm(true)} className="action primary">
             <UserPlus size={15} />
-            <span>+ Tambah</span>
+            <span>Tambah</span>
           </button>
         )}
       </div>
@@ -133,11 +128,7 @@ export function Members() {
               <h2 className="font-bold text-sm text-text">
                 {editingId ? '✏️ Edit Data Anggota' : '➕ Tambah Anggota Baru'}
               </h2>
-              <button
-                type="button"
-                onClick={cancelForm}
-                className="text-text-muted hover:text-text p-1"
-              >
+              <button type="button" onClick={cancelForm} className="text-text-muted hover:text-text p-1">
                 <X size={16} />
               </button>
             </div>
@@ -150,6 +141,7 @@ export function Members() {
                 <input
                   type="text"
                   placeholder="Contoh: Zaki Maulana"
+                  aria-label="Nama anggota"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full bg-bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary shadow-sm"
@@ -166,6 +158,7 @@ export function Members() {
                   <input
                     type="text"
                     placeholder="Contoh: RT 01 / Anggota"
+                    aria-label="RT/RW atau divisi"
                     value={form.group}
                     onChange={(e) => setForm({ ...form, group: e.target.value })}
                     className="w-full bg-bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary shadow-sm"
@@ -179,6 +172,7 @@ export function Members() {
                   <input
                     type="tel"
                     placeholder="08..."
+                    aria-label="Nomor HP"
                     value={form.phone}
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     className="w-full bg-bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary shadow-sm"
@@ -218,13 +212,15 @@ export function Members() {
         <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
         <input
           type="search"
-          placeholder="Cari anggota dari 50 nama..."
+          aria-label="Cari anggota"
+          placeholder="Cari nama, RT, atau HP"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full bg-bg-input border border-border rounded-xl pl-10 pr-9 py-2.5 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary shadow-sm"
         />
         {search && (
           <button
+            aria-label="Hapus pencarian"
             onClick={() => setSearch('')}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
           >
@@ -234,54 +230,58 @@ export function Members() {
       </div>
 
       {/* List Members */}
-      {isLoading ? (
+      {errorMsg && !showForm && (
+        <p role="alert" className="text-danger">
+          {errorMsg}
+        </p>
+      )}
+      {isError ? (
+        <p role="alert">
+          Daftar anggota tidak bisa dimuat.{' '}
+          <button className="action" onClick={() => void refetch()}>
+            Coba lagi
+          </button>
+        </p>
+      ) : isLoading ? (
         <div className="text-center py-12 space-y-2">
           <div className="mx-auto h-7 w-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
           <p className="text-text-muted text-xs">Memuat daftar anggota...</p>
         </div>
       ) : filteredMembers.length > 0 ? (
-        <div className="space-y-2">
-          {filteredMembers.map((m, idx) => (
-            <motion.div
+        <div className="panel divide-y divide-border">
+          {filteredMembers.map((m) => (
+            <div
               key={m.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(idx * 0.02, 0.3) }}
-              className="bg-bg-card rounded-2xl px-4 py-3 flex items-center justify-between border border-border hover:border-primary/40 transition shadow-sm"
+              className="flex items-center justify-between gap-2 py-3 px-3 sm:px-5 hover:bg-bg-card-hover"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary text-xs font-bold">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <div
+                  className="hidden sm:grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary text-sm font-semibold"
+                  aria-hidden
+                >
                   {getInitials(m.name)}
                 </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm text-text truncate">{m.name}</p>
-                  <p className="text-text-muted text-xs truncate">
-                    {m.group && <span>{m.group}</span>}
-                    {m.group && m.phone && <span> · </span>}
-                    {m.phone && <span className="font-mono text-[11px]">{m.phone}</span>}
-                  </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-5 flex-1 text-sm wrap-anywhere">
+                  <span className="font-semibold">{m.name}</span>
+                  <span className="text-text-muted">{m.group}</span>
+                  <span className="text-text-muted">{m.phone}</span>
                 </div>
               </div>
-
-              <div className="flex gap-1.5 ml-3 shrink-0">
-                <button
-                  onClick={() => startEdit(m)}
-                  className="p-2 rounded-xl text-text-muted hover:text-primary hover:bg-primary/10 transition text-xs"
-                  title="Edit data anggota"
-                >
-                  <Edit3 size={15} />
+              <div className="flex gap-1 shrink-0">
+                <button onClick={() => startEdit(m)} className="icon-btn" aria-label={'Edit ' + m.name}>
+                  <Edit3 size={16} />
                 </button>
                 <button
                   onClick={() => handleDelete(m.id, m.name)}
-                  className="p-2 rounded-xl text-text-muted hover:text-danger hover:bg-danger/10 transition text-xs"
-                  title="Hapus anggota"
+                  className="icon-btn"
+                  aria-label={'Hapus ' + m.name}
                 >
-                  <Trash2 size={15} />
+                  <Trash2 size={16} className="text-danger" />
                 </button>
               </div>
-            </motion.div>
+            </div>
           ))}
-          <p className="text-text-muted text-xs text-center pt-2">
+          <p className="text-text-muted text-sm text-center py-4">
             Menampilkan {filteredMembers.length} dari {members.length} anggota
           </p>
         </div>
@@ -289,7 +289,9 @@ export function Members() {
         <div className="text-center py-12 space-y-2 rounded-2xl border border-dashed border-border bg-bg-card/50">
           <p className="text-text-muted text-sm font-medium">Tidak ada anggota ditemukan</p>
           <p className="text-text-muted text-xs">
-            {search ? 'Coba cari dengan kata kunci lain' : 'Tekan tombol + Tambah untuk menambah anggota baru'}
+            {search
+              ? 'Coba cari dengan kata kunci lain'
+              : 'Tekan tombol + Tambah untuk menambah anggota baru'}
           </p>
         </div>
       )}

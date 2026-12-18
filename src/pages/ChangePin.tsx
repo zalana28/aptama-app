@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { KeyRound, Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAdmin } from '../hooks/useAdmin'
 import { getAdminToken } from '../lib/admin'
@@ -68,16 +68,9 @@ export function ChangePin() {
   }
 
   return (
-    <div className="max-w-md mx-auto px-4 py-6 space-y-5">
-      <div className="text-center space-y-1.5">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary/15 text-primary shadow-sm">
-          <KeyRound size={28} />
-        </div>
-        <h1 className="text-2xl font-bold text-text">Ganti PIN Ketua</h1>
-        <p className="text-xs text-text-muted max-w-xs mx-auto">
-          Ubah PIN keamanan untuk mengakses Dashboard Pengurus.
-        </p>
-      </div>
+    <div className="task-page">
+      <h1 className="page-title">Ganti PIN ketua</h1>
+      <p className="text-sm text-text-muted">Gunakan PIN baru untuk masuk ke mode ketua.</p>
 
       {success && (
         <motion.div
@@ -95,7 +88,7 @@ export function ChangePin() {
         </motion.div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-bg-card rounded-2xl p-5 border border-border space-y-4 shadow-sm">
+      <form onSubmit={handleSubmit} className="panel task-form space-y-4">
         <div className="flex justify-between items-center">
           <label className="text-xs font-semibold text-text-muted">PIN Baru (4-6 Angka)</label>
           <button
@@ -115,7 +108,7 @@ export function ChangePin() {
             pattern="[0-9]*"
             maxLength={6}
             placeholder="••••••"
-            value={newPin}
+            aria-label="PIN baru" value={newPin}
             onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
             className="w-full bg-bg-input border border-border rounded-xl px-4 py-3 text-center text-lg tracking-[0.3em] font-mono text-text focus:outline-none focus:border-primary shadow-sm"
             autoFocus
@@ -130,7 +123,7 @@ export function ChangePin() {
             pattern="[0-9]*"
             maxLength={6}
             placeholder="••••••"
-            value={confirmPin}
+            aria-label="Konfirmasi PIN baru" value={confirmPin}
             onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, ''))}
             className="w-full bg-bg-input border border-border rounded-xl px-4 py-3 text-center text-lg tracking-[0.3em] font-mono text-text focus:outline-none focus:border-primary shadow-sm"
           />
@@ -143,8 +136,8 @@ export function ChangePin() {
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={6}
-            placeholder="Default: 123456"
-            value={recoveryPin}
+            placeholder="PIN pemulihan"
+            aria-label="PIN pemulihan" value={recoveryPin}
             onChange={(e) => setRecoveryPin(e.target.value.replace(/\D/g, ''))}
             className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-center text-sm tracking-[0.2em] font-mono text-text focus:outline-none focus:border-primary shadow-sm"
           />

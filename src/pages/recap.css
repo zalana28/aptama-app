@@ -1,0 +1,337 @@
+.recap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  --gutter: 24px;
+}
+.event-picker {
+  padding: var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(230px, 1fr);
+  gap: 40px;
+  align-items: center;
+}
+.event-picker label,
+.report-actions > span {
+  font-size: 14px;
+  font-weight: 590;
+  color: var(--color-text-muted);
+}
+.event-picker .event-select {
+  margin-top: 7px;
+}
+.progress-info p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.progress-info strong {
+  font-size: 23px;
+  color: var(--color-primary);
+  letter-spacing: -0.025em;
+}
+.progress-info > div {
+  margin-top: 10px;
+  height: 9px;
+  background: var(--absent);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.progress-info span {
+  display: block;
+  height: 100%;
+  background: var(--attend);
+}
+.report-actions,
+.report-actions > div,
+.roster-controls,
+.roster-controls [role='group'] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-actions,
+.roster-controls {
+  justify-content: space-between;
+}
+.report-actions .action {
+  padding-inline: 14px;
+}
+.roster-controls {
+  padding: 18px var(--gutter) 10px;
+  gap: 14px;
+}
+.roster-controls [role='group'] {
+  gap: 5px;
+}
+.roster-controls [aria-pressed] {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  font-weight: 570;
+  padding: 10px 12px;
+  border-radius: 9px;
+  min-height: 44px;
+}
+.roster-controls [aria-pressed]:hover {
+  background: var(--color-bg);
+}
+.roster-controls [aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--color-primary);
+}
+.roster-controls b {
+  margin-left: 4px;
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 10px;
+  background: var(--color-bg-input);
+  color: var(--color-text-muted);
+  width: 280px;
+  max-width: 100%;
+}
+.search-field:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text);
+  outline: none;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.search-field input::placeholder {
+  color: var(--color-text-muted);
+}
+.search-field button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.roster > p {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  margin: 0 var(--gutter) 16px;
+}
+.roster table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+  text-align: left;
+}
+.roster thead th {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.roster th,
+.roster td {
+  padding: 12px var(--gutter);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.roster th:first-child {
+  width: 32%;
+  font-weight: 600;
+}
+.roster td {
+  color: var(--color-text-muted);
+}
+.roster tbody tr:hover {
+  background: var(--color-bg);
+}
+.roster th div,
+.status-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.roster th div span {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--soft);
+  color: var(--color-primary);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 12px;
+}
+.status-mark {
+  gap: 7px;
+  font-weight: 580;
+  white-space: nowrap;
+}
+.status-mark::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-mark.hadir {
+  color: var(--color-primary);
+}
+.status-mark.izin {
+  color: var(--color-warning);
+}
+.status-mark.alfa {
+  color: var(--color-danger);
+}
+@media (max-width: 1210px) {
+  .recap {
+    --gutter: 16px;
+  }
+  .roster-controls {
+    gap: 8px;
+  }
+  .roster-controls [aria-pressed] {
+    padding: 8px;
+  }
+  .search-field {
+    flex: 1;
+    min-width: 230px;
+  }
+}
+@media (max-width: 760px) {
+  .recap {
+    gap: 16px;
+  }
+  .event-picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .progress-info > div {
+    margin-top: 4px;
+  }
+  .report-actions > div {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) 1.45fr;
+    width: 100%;
+    gap: 5px;
+  }
+  .report-actions .action {
+    font-size: 13px;
+    padding: 0 3px;
+    gap: 5px;
+  }
+  .roster-controls [role='group'] {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) 1.6fr;
+    gap: 2px;
+  }
+  .roster-controls [aria-pressed] {
+    display: grid;
+    gap: 3px;
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .roster-controls b {
+    margin: 0;
+    font-size: 16px;
+  }
+  .roster thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .roster table,
+  .roster tbody {
+    display: block;
+  }
+  .roster tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 12px var(--gutter);
+    border-top: 1px solid var(--line);
+    gap: 2px 8px;
+  }
+  .roster tbody th:first-child,
+  .roster td {
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+  .roster th div {
+    position: relative;
+    padding-left: 45px;
+    min-height: 21px;
+  }
+  .roster th div span {
+    position: absolute;
+    left: 0;
+    top: 2px;
+  }
+  .roster td:nth-child(2),
+  .roster td:last-child {
+    grid-column: 1;
+    padding-left: 45px;
+    font-size: 13px;
+  }
+  .roster td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1/3;
+    font-size: 13px;
+  }
+  .roster td:last-child {
+    grid-column: 1/-1;
+    margin-top: 4px;
+    color: var(--color-text);
+  }
+  .roster .no-note {
+    display: none;
+  }
+  .search-field input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .report-actions .action svg {
+    display: none;
+  }
+  .roster-controls [aria-pressed] {
+    font-size: 12px;
+  }
+  .roster th div {
+    padding: 0;
+  }
+  .roster th div span {
+    display: none;
+  }
+  .roster td:nth-child(2),
+  .roster td:last-child {
+    padding: 0;
+  }
+}
+
+.share-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  justify-content: flex-end;
+  min-height: 38px;
+}
+.share-note input {
+  accent-color: var(--action);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}

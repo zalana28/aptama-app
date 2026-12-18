@@ -22,7 +22,7 @@ export function AdminDashboardPage() {
     <div className="space-y-6 py-6">
       <div className="text-center space-y-2">
         <div className="text-5xl">🛡️</div>
-        <h1 className="text-xl font-bold gradient-text">Dashboard Ketua</h1>
+        <h1 className="text-xl font-bold text-primary">Dashboard Ketua</h1>
         <p className="text-sm text-text-muted">
           Kelola anggota, kegiatan, dan absensi.
         </p>

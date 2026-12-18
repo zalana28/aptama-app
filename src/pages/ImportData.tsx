@@ -1,3 +1,4 @@
+import { EventSelect } from '../components/EventSelect'
 import { useState } from 'react'
 import { useEvents } from '../hooks/useEvents'
 import { useMembers } from '../hooks/useMembers'
@@ -106,8 +107,8 @@ export function ImportData() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
-      <h1 className="text-xl font-bold">📥 Import Rekap Lama</h1>
+    <div className="task-page">
+      <h1 className="page-title">Impor rekap lama</h1>
       <p className="text-text-muted text-sm">
         Masukkan data absensi lama untuk satu kegiatan. Format: <code className="bg-text/[0.10] px-1 rounded">Nama,Status</code> atau{' '}
         <code className="bg-text/[0.10] px-1 rounded">Nama,Status,Catatan</code>. Status: hadir / izin / alfa.
@@ -115,22 +116,13 @@ export function ImportData() {
 
       <div>
         <label className="text-xs text-text-muted mb-1 block">Kegiatan</label>
-        <select
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          className="w-full bg-bg-input border border-border rounded-lg px-3 py-2.5 text-sm text-text focus:outline-none focus:border-primary"
-        >
-          <option value="">— Pilih kegiatan —</option>
-          {events?.map((ev) => (
-            <option key={ev.id} value={ev.id}>{ev.title} ({ev.date})</option>
-          ))}
-        </select>
+        <EventSelect events={events} value={eventId} onChange={setEventId} />
       </div>
 
       <div>
-        <label className="text-xs text-text-muted mb-1 block">Upload CSV / TXT</label>
+        <label className="text-xs text-text-muted mb-1 block">Unggah CSV atau TXT</label>
         <input
-          type="file"
+          type="file" aria-label="Unggah CSV atau TXT"
           accept=".csv,.txt"
           onChange={handleFile}
           className="block w-full text-sm text-text-muted file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-text/[0.10] file:text-text hover:file:bg-white/20"
@@ -138,8 +130,8 @@ export function ImportData() {
       </div>
 
       <div>
-        <label className="text-xs text-text-muted mb-1 block">Atau paste data</label>
-        <textarea
+        <label className="text-xs text-text-muted mb-1 block">Atau tempel data</label>
+        <textarea aria-label="Data kehadiran"
           value={raw}
           onChange={(e) => setRaw(e.target.value)}
           placeholder="Budi, hadir&#10;Siti, izin, sakit&#10;Andi, alfa"

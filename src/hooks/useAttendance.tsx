@@ -140,7 +140,7 @@ export function useEventRecap() {
     queryKey: ['event_recap'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('event_recap')
+        .from('recap_totals')
         .select('*')
         .order('date', { ascending: false })
       if (error) throw error

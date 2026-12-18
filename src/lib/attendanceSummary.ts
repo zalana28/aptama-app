@@ -49,7 +49,10 @@ export function nextActivity(events: Event[], today: string, activeId?: string) 
 
 // One row per registered member drives the visible totals, filters and downloads.
 // An explicit alfa and an unrecorded member both belong in "Belum hadir".
-export function summarizeAttendance(members: Member[], attendance: Attendance[]) {
+export function summarizeAttendance(
+  members: Member[],
+  attendance: Pick<Attendance, 'member_id' | 'status' | 'note'>[],
+) {
   const byMember = new Map(attendance.map((row) => [row.member_id, row]))
   const allEntries = members.map((member) => {
     const row = byMember.get(member.id)
@@ -69,7 +72,10 @@ export function summarizeAttendance(members: Member[], attendance: Attendance[])
 export const statusNames = { hadir: 'Hadir', izin: 'Izin', alfa: 'Belum hadir' } as const
 
 // Never infer when a member joined from a missing attendance row.
-export function memberTimeline(events: Event[], attendance: Pick<Attendance, 'event_id' | 'status'>[]) {
+export function memberTimeline(
+  events: Event[],
+  attendance: { event_id: string; status: Attendance['status'] | null }[],
+) {
   const byEvent = new Map(attendance.map((row) => [row.event_id, row.status]))
   return events.map((event) => ({ event, status: byEvent.get(event.id) }))
 }

@@ -20,8 +20,7 @@ interface Props {
 
 export function MemberHistory({ member, events, onSelect, onDismiss }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const recent = recentActivities(events, localDate(new Date()))
-  const ids = recent.map((event) => event.id)
+  const ids = events.map((event) => event.id)
   const history = useQuery({
     queryKey: ['member-history', member.id, ids],
     enabled: ids.length > 0,
@@ -29,14 +28,22 @@ export function MemberHistory({ member, events, onSelect, onDismiss }: Props) {
     refetchInterval: 3000,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('attendance_public')
+        .from('recap_register')
         .select('event_id,status')
         .eq('member_id', member.id)
-        .in('event_id', ids)
+        .eq('inactive', false)
       if (error) throw error
-      return (data ?? []) as Pick<Attendance, 'event_id' | 'status'>[]
+      return (data ?? []).map((row) => ({
+        event_id: row.event_id as string,
+        status: row.status as Attendance['status'] | null,
+      }))
     },
   })
+  const enrolled = new Set(history.data?.map((row) => row.event_id))
+  const recent = recentActivities(
+    events.filter((event) => enrolled.has(event.id)),
+    localDate(new Date()),
+  )
   const items = memberTimeline(recent, history.data ?? [])
   useEffect(() => {
     const el = dialog.current!
@@ -64,8 +71,8 @@ export function MemberHistory({ member, events, onSelect, onDismiss }: Props) {
             <X size={19} />
           </button>
         </header>
-        {!ids.length ? (
-          <p>Belum ada kegiatan dengan tanggal yang valid.</p>
+        {!ids.length || (history.isSuccess && !items.length) ? (
+          <p>Belum ada kegiatan yang diikuti.</p>
         ) : history.isError ? (
           <p role="alert">
             Riwayat belum tersedia. <button onClick={() => void history.refetch()}>Coba lagi</button>

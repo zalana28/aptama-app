@@ -12,6 +12,7 @@ import {
   Menu,
   Moon,
   QrCode,
+  ReceiptText,
   ScanLine,
   ShieldCheck,
   Sun,
@@ -27,6 +28,7 @@ import './shell.css'
 const home = { to: '/', label: 'Beranda', icon: House }
 const scan = { to: '/scan-qr', label: 'Scan QR', icon: ScanLine }
 const report = { to: '/rekap', label: 'Rekap', icon: ChartColumn }
+const fines = { to: '/denda', label: 'Rekap denda', icon: ReceiptText }
 const dashboard = { to: '/pengurus', label: 'Dashboard ketua', icon: LayoutDashboard }
 const login = { to: '/pengurus', label: 'Mode ketua', icon: ShieldCheck }
 const events = { to: '/kegiatan', label: 'Kegiatan', icon: CalendarDays }
@@ -76,7 +78,7 @@ function Navigation({ close }: { close?: () => void }) {
         )}
       </div>
       <nav aria-label="Menu utama" className="rail-links">
-        {(isAdmin ? [dashboard, report, events] : [home, scan, leave, events, report]).map((item) => (
+        {(isAdmin ? [dashboard, report, fines, events] : [home, scan, leave, events, report]).map((item) => (
           <NavItem item={item} key={item.to} />
         ))}
         {isAdmin && (

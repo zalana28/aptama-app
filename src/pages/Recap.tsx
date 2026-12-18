@@ -2,7 +2,7 @@ import { EventSelect } from '../components/EventSelect'
 import { MemberHistory } from '../components/MemberHistory'
 import { AttendancePicture, type Filter } from '../components/AttendancePicture'
 import { useState, useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Search,
   X,
@@ -307,6 +307,7 @@ export function Recap() {
         >
           Rekap lengkap
         </button>
+        {isAdmin && <Link className="fine-shortcut" to="/denda">Denda <ChevronRight size={16} /></Link>}
       </div>
       {full ? (
         error ? (

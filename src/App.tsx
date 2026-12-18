@@ -21,6 +21,7 @@ const AjukanIzin = lazy(() => import('./pages/AjukanIzin').then((m) => ({ defaul
 const GenerateQR = lazy(() => import('./pages/GenerateQR').then((m) => ({ default: m.GenerateQR })))
 const ScanPage = lazy(() => import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })))
 const ImportData = lazy(() => import('./pages/ImportData').then((m) => ({ default: m.ImportData })))
+const Fines = lazy(() => import('./pages/Fines').then((m) => ({ default: m.Fines })))
 const ChangePin = lazy(() => import('./pages/ChangePin').then((m) => ({ default: m.ChangePin })))
 
 const queryClient = new QueryClient({
@@ -84,6 +85,7 @@ function MainApp() {
               <Route path="scan-qr" element={<ScanQrPage />} />
               <Route path="rekap" element={<RekapPage />} />
               <Route path="pengurus" element={<PengurusPage />} />
+              <Route path="denda" element={<Fines />} />
               <Route path="anggota" element={<AdminGate><Members /></AdminGate>} />
               <Route path="kegiatan" element={<Events />} />
               <Route path="absensi" element={<AdminGate><Attendance /></AdminGate>} />

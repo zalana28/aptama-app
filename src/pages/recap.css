@@ -974,3 +974,20 @@ body:has(.member-history[open]) {
     overflow-wrap: anywhere;
   }
 }
+.fine-shortcut {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--color-primary);
+  font-weight: 650;
+}
+@media (max-width: 400px) {
+  .recap-view:has(.fine-shortcut) {
+    gap: 10px;
+  }
+  .recap-view:has(.fine-shortcut) :is(button, a) {
+    font-size: 13px;
+  }
+}

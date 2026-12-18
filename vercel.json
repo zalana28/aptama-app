@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/(home|scan-qr|rekap|pengurus|anggota|kegiatan|absensi|generate-qr|izin|checkin|scan|import|ganti-pin)",
+      "source": "/(home|scan-qr|rekap|denda|pengurus|anggota|kegiatan|absensi|generate-qr|izin|checkin|scan|import|ganti-pin)",
       "destination": "/index.html"
     }
   ],

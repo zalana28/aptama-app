@@ -222,6 +222,9 @@ export function Events() {
                           ? ' · Hari ini'
                           : sisaHari(ev.date) > 0 && ' · ' + sisaHari(ev.date) + ' hari lagi'}
                       </p>
+                      {isAdmin && isSorting(ev.title) && ev.date === today && !ev.time && (
+                        <p className="mt-2 text-sm text-text-muted">Isi jam mulai lewat Edit untuk mengacak kelompok sebelum kegiatan.</p>
+                      )}
                       {ev.location && (
                         <p className="mt-1 text-sm text-text-muted wrap-anywhere">{ev.location}</p>
                       )}

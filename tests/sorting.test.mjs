@@ -26,7 +26,7 @@ test('Kuota contoh 28 peserta dan penolakan input tidak valid', () => {
   assert.throws(()=>shuffleTeams([],balanced(0)))
 })
 
-test('Terkunci tepat pada jam mulai WIB atau akhir hari bila jam kosong', async () => {
+test('Terkunci tepat pada jam mulai WIB atau awal hari bila jam kosong', async () => {
   const { canShuffle, wibDate } = await import('../src/lib/sorting.ts')
   const start = Date.parse('2026-12-20T00:00:00Z')
   const event = {date:'2026-12-20', time:'07:00:00'}
@@ -36,8 +36,8 @@ test('Terkunci tepat pada jam mulai WIB atau akhir hari bila jam kosong', async 
   assert.equal(canShuffle(event,start+1),false)
   assert.equal(canShuffle({...event,date:'2026-12-21'},start),true)
   assert.equal(canShuffle({...event,date:'20026-12-20'},start),false)
-  assert.equal(canShuffle({date:event.date},Date.parse('2026-12-20T16:59:59Z')),true)
-  assert.equal(canShuffle({date:event.date},Date.parse('2026-12-20T17:00:00Z')),false)
+  assert.equal(canShuffle({date:event.date},Date.parse('2026-12-19T16:59:59Z')),true)
+  assert.equal(canShuffle({date:event.date},Date.parse('2026-12-19T17:00:00Z')),false)
 })
 
 test('Izin mendadak tidak mengubah kelompok peserta lain', async () => {

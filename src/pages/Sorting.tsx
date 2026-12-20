@@ -7,7 +7,7 @@ import { useMembers } from '../hooks/useMembers'
 import { supabase } from '../lib/supabase'
 import { getAdminToken } from '../lib/admin'
 import { useSortingClock } from '../hooks/useSortingClock'
-import { canShuffle, remainingTeams, balanced, isSorting, labels, shuffleTeams, validSizes } from '../lib/sorting'
+import { wibDate, canShuffle, remainingTeams, balanced, isSorting, labels, shuffleTeams, validSizes } from '../lib/sorting'
 import { eventDay, sortingPoster } from '../lib/sortingPoster'
 import type { Event, Member } from '../types'
 
@@ -39,6 +39,7 @@ function Roster({event, locked}: {event: Event; locked: boolean}) {
     onClick={() => {void roster.refetch(); void saved.refetch()}}>Coba lagi</button></p>
   if (!roster.data || saved.data === undefined) return <p>Memuat peserta…</p>
   if (locked) {
+    if (!saved.data && !event.time && event.date === wibDate()) return <p>Isi jam mulai di halaman Kegiatan untuk mengacak kelompok sebelum kegiatan.</p>
     if (!saved.data) return <p>Waktu pengacakan sudah berakhir. Tidak ada pembagian kelompok yang tersimpan.</p>
     const names = new Map(roster.data.map(member => [member.id, member.name]))
     return <div className="panel p-5 space-y-4 max-w-2xl mx-auto">
@@ -92,7 +93,7 @@ function Editor({event,members,saved,excused}: {event: Event; excused: string[];
       <fieldset disabled={save.isPending} className="panel p-4 sm:p-5 space-y-4 min-w-0">
         <h2 className="font-bold text-lg">{n} dari {members.length} peserta dipilih</h2>
         <p className="text-sm text-text-muted">Anggota aktif yang belum absen tetap ikut. Yang izin otomatis dikecualikan.</p>
-        <p className="text-sm text-text-muted">{event.time ? 'Pengacakan ditutup pukul ' + event.time.slice(0, 5) + ' WIB pada hari kegiatan.' : 'Tanpa jam mulai, pengacakan ditutup saat hari kegiatan berakhir (WIB).'}</p>
+        <p className="text-sm text-text-muted">{event.time ? 'Pengacakan ditutup pukul ' + event.time.slice(0, 5) + ' WIB pada hari kegiatan.' : 'Isi jam mulai sebelum hari kegiatan. Tanpa jam mulai, pengacakan ditutup pada awal hari kegiatan (WIB).'}</p>
         {excused.length > 0 && <details className="text-sm">
           <summary className="cursor-pointer font-semibold">{excused.length} anggota izin</summary>
           <ul>{excused.map((name,i) => <li key={i}>{name}</li>)}</ul>

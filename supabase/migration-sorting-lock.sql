@@ -12,7 +12,7 @@ BEGIN
   END IF;
   IF p_teams IS NOT NULL THEN
     PERFORM 1 FROM public.events e WHERE e.id=p_event_id
-      AND coalesce(e.date + e.time, (e.date + 1)::timestamp) >
+      AND coalesce(e.date + e.time, e.date::timestamp) >
           (statement_timestamp() AT TIME ZONE 'Asia/Jakarta')
       FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'Waktu pengacakan sudah berakhir'; END IF;

@@ -35,7 +35,7 @@ export function wibDate(now = Date.now()) {
 
 export function sortingDeadline({date, time}: { date: string; time?: string | null }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN
-  return time ? Date.parse(date + 'T' + time + '+07:00') : Date.parse(date + 'T00:00:00+07:00') + 86_400_000
+  return time ? Date.parse(date + 'T' + time + '+07:00') : Date.parse(date + 'T00:00:00+07:00')
 }
 
 export function canShuffle(event: Parameters<typeof sortingDeadline>[0], now = Date.now()) {

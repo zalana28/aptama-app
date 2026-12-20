@@ -47,3 +47,24 @@ test('Izin mendadak tidak mengubah kelompok peserta lain', async () => {
   assert.equal(remainingTeams(teams,['a','g']),null)
   assert.equal(teams[0].length,2)
 })
+
+test('Lima putaran seimbang memberi setiap orang lima tugas berbeda', () => {
+  const ids = Array.from({length:50},(_,i)=>String(i)), history = []
+  for (let i=0;i<5;i++) history.unshift(shuffleTeams(ids,balanced(50),{history}))
+  for (const id of ids) assert.equal(new Set(history.map(t=>t.findIndex(g=>g.includes(id)))).size,5)
+})
+
+test('Kuota timpang, izin, kunci, acak ulang dan riwayat yang terlewat', () => {
+  const current = [['a','b'],['c'],['d'],['e'],['f']]
+  const history = [[['other'],[],[],[],[]],current]
+  const ids = ['a','b','c','d','e']
+  const next = shuffleTeams(ids,balanced(5),{current,history,locked:['a','f']})
+  assert.deepEqual(next[0],['a'])
+  assert.deepEqual(next.flat().sort(),ids)
+  next.slice(1).forEach(([id],i)=>assert.ok(!current[i+1].includes(id)))
+  assert.throws(()=>shuffleTeams(ids,balanced(5),{current,locked:['a','b']}))
+  const uneven = shuffleTeams(ids,[4,1,0,0,0],{history})
+  assert.equal(uneven[0].filter(x=>current[0].includes(x)).length,1)
+  const fresh = shuffleTeams(ids,balanced(5),{current})
+  fresh.forEach(([id],i)=>assert.ok(!current[i].includes(id)))
+})

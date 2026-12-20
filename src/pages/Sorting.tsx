@@ -6,7 +6,8 @@ import { useEvents } from '../hooks/useEvents'
 import { useMembers } from '../hooks/useMembers'
 import { supabase } from '../lib/supabase'
 import { getAdminToken } from '../lib/admin'
-import { balanced, isSorting, labels, shuffleTeams, validSizes } from '../lib/sorting'
+import { useSortingClock } from '../hooks/useSortingClock'
+import { canShuffle, remainingTeams, balanced, isSorting, labels, shuffleTeams, validSizes } from '../lib/sorting'
 import { eventDay, sortingPoster } from '../lib/sortingPoster'
 import type { Event, Member } from '../types'
 
@@ -21,26 +22,37 @@ async function schedule(id: string, teams?: string[][]) {
 export default function Sorting() {
   const [params] = useSearchParams()
   const events = useEvents()
+  const now = useSortingClock(events.data)
   const event = events.data?.find(e => e.id === params.get('kegiatan') && isSorting(e.title))
   return <div className="space-y-5">
     <Link to="/kegiatan" className="text-sm font-semibold">← Kegiatan</Link>
     <h1 className="page-title">Pembagian kelompok</h1>
-    {event ? <Roster key={event.id} event={event}/> :
+    {event ? <Roster key={event.id} event={event} locked={!canShuffle(event, now)}/> :
       <p>{events.isLoading ? 'Memuat kegiatan…' : 'Pilih kegiatan pemilahan sampah dari daftar kegiatan.'}</p>}
   </div>
 }
 
-function Roster({event}: {event: Event}) {
-  const roster = useMembers(event.id, true)
+function Roster({event, locked}: {event: Event; locked: boolean}) {
+  const roster = useMembers(event.id, !locked)
   const saved = useQuery({queryKey:['schedule', event.id], queryFn:() => schedule(event.id)})
   if (roster.isError || saved.isError) return <p role="alert">Jadwal gagal dimuat. <button className="action"
     onClick={() => {void roster.refetch(); void saved.refetch()}}>Coba lagi</button></p>
   if (!roster.data || saved.data === undefined) return <p>Memuat peserta…</p>
-  const eligible = roster.data.filter(m => !m.status || m.status === 'hadir')
-  return <Editor event={event} members={eligible} saved={saved.data}/>
+  if (locked) {
+    if (!saved.data) return <p>Waktu pengacakan sudah berakhir. Tidak ada pembagian kelompok yang tersimpan.</p>
+    const names = new Map(roster.data.map(member => [member.id, member.name]))
+    return <div className="panel p-5 space-y-4 max-w-2xl mx-auto">
+      <h2 className="font-bold">Jadwal tersimpan · {eventDay(event.date)}</h2>
+      <p className="text-text-muted">Waktu pengacakan sudah berakhir. Pembagian kelompok terkunci.</p>
+      <ScheduleResult event={event} result={saved.data.map(team => team.map(id => names.get(id) ?? 'Nama tidak tersedia'))} />
+    </div>
+  }
+  const eligible = roster.data.filter(m => m.status !== 'izin')
+  const excused = roster.data.filter(m => m.status === 'izin').map(m => m.name)
+  return <Editor event={event} members={eligible} excused={excused} saved={saved.data}/>
 }
 
-function Editor({event,members,saved}: {event: Event; members: (Member & {status?:string|null})[]; saved:string[][]|null}) {
+function Editor({event,members,saved,excused}: {event: Event; excused: string[]; members: (Member & {status?:string|null})[]; saved:string[][]|null}) {
   const client = useQueryClient()
   const [selection,setSelection] = useState<string[]|null>(saved?.flat() ?? null)
   const [custom,setCustom] = useState<number[]|null>(saved?.map(t => t.length) ?? null)
@@ -48,21 +60,23 @@ function Editor({event,members,saved}: {event: Event; members: (Member & {status
   const [search,setSearch] = useState('')
   const ids = members.filter(m => !selection || selection.includes(m.id)).map(m => m.id)
   const n = ids.length
-  const sizes = custom ?? balanced(n)
-  const total = sizes.reduce((a,b) => a+b,0)
   const teams = draft ?? saved
+  const remaining = teams && remainingTeams(teams, ids)
+  const removed = remaining && teams && n < teams.flat().length
+  const sizes = removed && (!custom || custom.every((v,i) => v === teams[i].length))
+    ? balanced(n) : custom ?? balanced(n)
+  const total = sizes.reduce((a,b) => a+b,0)
   const names = new Map(members.map(m => [m.id,m.name]))
   const stale = teams && (teams.flat().length !== n || teams.some((team,i) =>
     team.length !== sizes[i] || team.some(id => !ids.includes(id))))
   const result = teams && !stale ? teams.map(team => team.map(id => names.get(id)!)) : null
-  const poster = useQuery({
-    queryKey:['poster',event.date,result], queryFn:() => sortingPoster(event.date,result!),
-    enabled:!!result, gcTime:0, staleTime:Infinity,
-  })
   const save = useMutation({
     mutationFn:(groups:string[][]) => schedule(event.id,groups),
     onSuccess:data => {
       client.setQueryData(['schedule',event.id],data)
+      void client.invalidateQueries({queryKey:['saved-schedules']})
+      setSelection(data?.flat() ?? null)
+      setCustom(data?.map(team => team.length) ?? null)
       setDraft(null)
     },
     onError:() => client.invalidateQueries({queryKey:['members']}),
@@ -77,7 +91,12 @@ function Editor({event,members,saved}: {event: Event; members: (Member & {status
     <div className="grid gap-5 lg:grid-cols-[minmax(320px,2fr)_3fr] items-start">
       <fieldset disabled={save.isPending} className="panel p-4 sm:p-5 space-y-4 min-w-0">
         <h2 className="font-bold text-lg">{n} dari {members.length} peserta dipilih</h2>
-        <p className="text-sm text-text-muted">Hanya anggota aktif. Anggota yang izin atau alpa tidak ikut diacak.</p>
+        <p className="text-sm text-text-muted">Anggota aktif yang belum absen tetap ikut. Yang izin otomatis dikecualikan.</p>
+        <p className="text-sm text-text-muted">{event.time ? 'Pengacakan ditutup pukul ' + event.time.slice(0, 5) + ' WIB pada hari kegiatan.' : 'Tanpa jam mulai, pengacakan ditutup saat hari kegiatan berakhir (WIB).'}</p>
+        {excused.length > 0 && <details className="text-sm">
+          <summary className="cursor-pointer font-semibold">{excused.length} anggota izin</summary>
+          <ul>{excused.map((name,i) => <li key={i}>{name}</li>)}</ul>
+        </details>}
         <div className="flex flex-wrap gap-2">
           <button className="action" onClick={() => select(null)}>Pilih semua</button>
           <button className="action" onClick={() => select(members.filter(m => m.status==='hadir').map(m => m.id))}>Hadir saja</button>
@@ -107,6 +126,14 @@ function Editor({event,members,saved}: {event: Event; members: (Member & {status
         </div>
         {!validSizes(sizes,n) && <p role="status" className="text-sm text-danger">{!n ? 'Pilih peserta terlebih dahulu.' :
           'Isi kuota dengan bilangan bulat positif atau nol. Total harus '+n+' orang'+(Number.isFinite(total)?', saat ini '+total:'')+'.'}</p>}
+        {removed && n > 0 && <div className="space-y-2">
+          <p role="status" className="text-sm">{teams.flat().length - n} peserta keluar dari pilihan. Pertahankan kelompok lainnya atau acak ulang.</p>
+          <button className="action w-full" onClick={() => {
+            setDraft(remaining)
+            setCustom(remaining.map(team => team.length))
+            save.reset()
+          }}>Keluarkan tanpa mengacak</button>
+        </div>}
         <button className="action primary w-full" disabled={!validSizes(sizes,n)}
           onClick={() => {setDraft(shuffleTeams(ids,sizes));save.reset()}}>
           <Shuffle size={17}/>{teams ? 'Acak ulang' : 'Acak kelompok'}
@@ -118,19 +145,35 @@ function Editor({event,members,saved}: {event: Event; members: (Member & {status
           {result && draft && <button className="action primary" disabled={save.isPending}
             onClick={() => {if (!saved || confirm('Ganti jadwal tersimpan untuk kegiatan ini?')) save.mutate(draft)}}>
             {save.isPending ? 'Menyimpan…' : 'Simpan jadwal'}</button>}
-          {result && poster.data && <a className="action" href={poster.data} download={'APTAMA-Pilah-Sampah-'+event.date+'.png'}>
-            <Download size={16}/>Unduh PNG</a>}
         </div>
         {save.isError && <p role="alert">Jadwal gagal disimpan. Periksa peserta dan coba lagi.</p>}
-        {stale ? <p role="status">Peserta atau kuota berubah. Acak ulang untuk memperbarui jadwal.</p> :
+        {stale ? <p role="status">Peserta atau kuota berubah. Perbarui pembagian sebelum menyimpan.</p> :
           !result ? <p className="text-text-muted">Pilih peserta dan tekan Acak kelompok untuk melihat jadwal RT 01–04 dan Pemilahan.</p> :
-          poster.isError ? <p role="alert">Gambar gagal dibuat.</p> :
-          <>{poster.data && <img className="w-full border border-border" src={poster.data} alt="Pembagian kelompok pilah sampah"/>}
-            <details><summary className="cursor-pointer font-semibold">Daftar nama per kelompok</summary>
-              {result.map((team,i) => <div key={labels[i]} className="mt-3"><strong>{labels[i]} · {team.length} orang</strong>
-                <ol className="list-decimal pl-6 wrap-anywhere">{team.map((name,j) => <li key={j}>{name}</li>)}</ol></div>)}
-            </details></>}
+          <ScheduleResult event={event} result={result} />}
       </section>
     </div>
+  </>
+}
+
+function ScheduleResult({event, result}: {event: Event; result: string[][]}) {
+  const poster = useQuery({
+    queryKey:['poster',event.date,result], queryFn:() => sortingPoster(event.date,result),
+    gcTime:0, staleTime:Infinity,
+  })
+  return <>
+    {poster.data && <a className="action" href={poster.data} download={'APTAMA-Pilah-Sampah-'+event.date+'.png'}>
+      <Download size={16}/>Unduh PNG
+    </a>}
+    {poster.isError && <p role="alert">Gambar gagal dibuat.</p>}
+    {poster.data && <img className="w-full border border-border" src={poster.data} alt="Pembagian kelompok pilah sampah"/>}
+    <details>
+      <summary className="cursor-pointer font-semibold">Daftar nama per kelompok</summary>
+      {result.map((team,i) => <div key={labels[i]} className="mt-3">
+        <strong>{labels[i]} · {team.length} orang</strong>
+        <ol className="list-decimal pl-6 wrap-anywhere">
+          {team.map((name,j) => <li key={j}>{name}</li>)}
+        </ol>
+      </div>)}
+    </details>
   </>
 }

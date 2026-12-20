@@ -1,4 +1,6 @@
-import { isSorting } from '../lib/sorting'
+import { useSortingClock } from '../hooks/useSortingClock'
+import { useSavedSchedules } from '../hooks/useSavedSchedules'
+import { canShuffle, isSorting, wibDate } from '../lib/sorting'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Pencil, Trash2, ArrowUpRight, Plus } from 'lucide-react'
 import { needsDateCheck, dayLabel } from '../lib/attendanceSummary'
@@ -12,15 +14,16 @@ type FormData = { title: string; date: string; time: string; location: string }
 
 const emptyForm: FormData = { title: '', date: '', time: '', location: '' }
 
-function sisaHari(tanggal: string): number {
-  if (needsDateCheck(tanggal)) return NaN
-  const ms = new Date(tanggal + 'T00:00:00').getTime() - Date.now()
-  return Math.ceil(ms / (1000 * 60 * 60 * 24))
-}
-
 export function Events() {
   const { isAdmin } = useAdmin()
   const { data: events, isLoading, isError, refetch } = useEvents()
+  const now = useSortingClock(events)
+  const today = wibDate(now)
+  const saved = useSavedSchedules(isAdmin)
+  function sisaHari(date: string) {
+    if (needsDateCheck(date)) return NaN
+    return (Date.parse(date) - Date.parse(today)) / 86_400_000
+  }
   const addEvent = useAddEvent()
   const updateEvent = useUpdateEvent()
   const deleteEvent = useDeleteEvent()
@@ -224,8 +227,11 @@ export function Events() {
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2 items-center">
-                      {isAdmin && isSorting(ev.title) && (
+                      {isAdmin && isSorting(ev.title) && canShuffle(ev, now) && (
                         <Link className="action primary" to={'/pemilahan?kegiatan=' + ev.id}>Acak kelompok</Link>
+                      )}
+                      {isAdmin && isSorting(ev.title) && !canShuffle(ev, now) && saved.data?.includes(ev.id) && (
+                        <Link className="action" to={'/pemilahan?kegiatan=' + ev.id}>Lihat kelompok</Link>
                       )}
                       <Link className="action" to={'/rekap?kegiatan=' + ev.id}>
                         Rekap <ArrowUpRight size={16} />

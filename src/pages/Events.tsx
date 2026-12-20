@@ -1,3 +1,4 @@
+import { isSorting } from '../lib/sorting'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Pencil, Trash2, ArrowUpRight, Plus } from 'lucide-react'
 import { needsDateCheck, dayLabel } from '../lib/attendanceSummary'
@@ -222,7 +223,10 @@ export function Events() {
                         <p className="mt-1 text-sm text-text-muted wrap-anywhere">{ev.location}</p>
                       )}
                     </div>
-                    <div className="flex gap-2 items-center">
+                    <div className="flex flex-wrap gap-2 items-center">
+                      {isAdmin && isSorting(ev.title) && (
+                        <Link className="action primary" to={'/pemilahan?kegiatan=' + ev.id}>Acak kelompok</Link>
+                      )}
                       <Link className="action" to={'/rekap?kegiatan=' + ev.id}>
                         Rekap <ArrowUpRight size={16} />
                       </Link>

@@ -4,32 +4,35 @@ import { getAdminToken } from '../lib/admin'
 import type { Member } from '../types'
 
 export interface AdminMember extends Member {
+  active: boolean
   phone?: string
   created_at?: string
 }
 
 export type MemberInput = { name: string; group?: string; phone?: string }
 
-export function useMembers() {
+export function useMembers(eventId?: string, currentOnly = false) {
   return useQuery({
-    queryKey: ['members'],
+    queryKey: ['members', eventId, currentOnly],
+    refetchInterval: 15000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('members_public')
-        .select('id, name, group')
-        .order('name')
+      const roster = currentOnly ? 'current_event_members' : 'event_members'
+      const query = eventId
+        ? supabase.from(roster).select('id, name, group, status').eq('event_id', eventId)
+        : supabase.from('active_members').select('id, name, group')
+      const { data, error } = await query.order('name')
       if (error) throw error
-      return (data ?? []) as Member[]
+      return (data ?? []) as (Member & { status?: string | null })[]
     },
   })
 }
 
-// Admin-only: includes phone (goes through admin_get_members RPC + session).
+// Admin-only: includes phone (goes through admin_members_with_status RPC + session).
 export function useAdminMembers() {
   return useQuery({
     queryKey: ['admin-members'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('admin_get_members', {
+      const { data, error } = await supabase.rpc('admin_members_with_status', {
         p_token: getAdminToken(),
       })
       if (error) throw error
@@ -92,5 +95,18 @@ export function useDeleteMember() {
       qc.invalidateQueries({ queryKey: ['members'] })
       qc.invalidateQueries({ queryKey: ['admin-members'] })
     },
+  })
+}
+
+export function useSetMemberActive() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, active }: AdminMember) => {
+      const { error } = await supabase.rpc('admin_set_member_active', {
+        p_token: getAdminToken(), p_member_id: id, p_active: !active,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => client.invalidateQueries(),
   })
 }

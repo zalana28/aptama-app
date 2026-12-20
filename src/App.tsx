@@ -14,6 +14,7 @@ const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m
 const ScanQrPage = lazy(() => import('./pages/ScanQrPage').then((m) => ({ default: m.ScanQrPage })))
 const RekapPage = lazy(() => import('./pages/RekapPage').then((m) => ({ default: m.RekapPage })))
 const PengurusPage = lazy(() => import('./pages/PengurusPage').then((m) => ({ default: m.PengurusPage })))
+const Sorting = lazy(() => import('./pages/Sorting'))
 const Members = lazy(() => import('./pages/Members').then((m) => ({ default: m.Members })))
 const Events = lazy(() => import('./pages/Events').then((m) => ({ default: m.Events })))
 const Attendance = lazy(() => import('./pages/Attendance').then((m) => ({ default: m.Attendance })))
@@ -86,6 +87,7 @@ function MainApp() {
               <Route path="rekap" element={<RekapPage />} />
               <Route path="pengurus" element={<PengurusPage />} />
               <Route path="denda" element={<Fines />} />
+              <Route path="pemilahan" element={<AdminGate><Sorting /></AdminGate>} />
               <Route path="anggota" element={<AdminGate><Members /></AdminGate>} />
               <Route path="kegiatan" element={<Events />} />
               <Route path="absensi" element={<AdminGate><Attendance /></AdminGate>} />

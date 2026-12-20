@@ -33,22 +33,21 @@ function parseInput(text: string): ImportRow[] {
 
 export function ImportData() {
   const { data: events } = useEvents()
-  const { data: members } = useMembers()
   const { isAdmin } = useAdmin()
   const [eventId, setEventId] = useState('')
+  const { data: members } = useMembers(eventId)
   const [raw, setRaw] = useState('')
-  const [rows, setRows] = useState<ImportRow[]>([])
+  const [parsedRows, setRows] = useState<ImportRow[]>([])
+  const rows = parsedRows.map(row => ({
+    ...row, found: members?.some(m => m.name.toLowerCase() === row.name.toLowerCase()),
+  }))
   const [loading, setLoading] = useState(false)
   const [importedCount, setImportedCount] = useState<number | null>(null)
   const [error, setError] = useState('')
 
   function handleParse() {
     const parsed = parseInput(raw)
-    const enriched = parsed.map((r) => ({
-      ...r,
-      found: members?.some((m) => m.name.toLowerCase() === r.name.toLowerCase()) ?? false,
-    }))
-    setRows(enriched)
+    setRows(parsed)
     setImportedCount(null)
   }
 
@@ -58,16 +57,12 @@ export function ImportData() {
     const text = await file.text()
     setRaw(text)
     const parsed = parseInput(text)
-    const enriched = parsed.map((r) => ({
-      ...r,
-      found: members?.some((m) => m.name.toLowerCase() === r.name.toLowerCase()) ?? false,
-    }))
-    setRows(enriched)
+    setRows(parsed)
     setImportedCount(null)
   }
 
   async function handleImport() {
-    if (!eventId || rows.length === 0) return
+    if (!eventId || !rows.some(r => r.found)) return
     let token: string
     try { token = getAdminToken() } catch { setError('Sesi admin berakhir. Login ulang.'); return }
 
@@ -75,7 +70,7 @@ export function ImportData() {
     setError('')
     setImportedCount(null)
 
-    const payload = rows.map((r) => ({
+    const payload = rows.filter(r => r.found).map((r) => ({
       name: r.name,
       status: r.status,
       note: r.note,
@@ -186,7 +181,7 @@ export function ImportData() {
 
       <button
         onClick={handleImport}
-        disabled={loading || rows.length === 0 || !eventId}
+        disabled={loading || !rows.some(r => r.found) || !eventId}
         className="w-full bg-primary text-white px-4 py-3 rounded-lg text-sm font-medium hover:bg-primary-light transition disabled:opacity-50"
       >
         {loading ? 'Mengimport...' : '📥 Import ke Database'}

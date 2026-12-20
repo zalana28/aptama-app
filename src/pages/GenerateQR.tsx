@@ -54,7 +54,6 @@ function formatTime(isoStr?: string | null): string {
 export function GenerateQR() {
   const qc = useQueryClient()
   const { data: events = [] } = useEvents()
-  const { data: members = [] } = useMembers()
   const { isAdmin } = useAdmin()
   const closeQr = useCloseCheckinQr()
 
@@ -93,6 +92,7 @@ export function GenerateQR() {
   }, [activeQrEvent, eventChoice])
 
   const activeEventId = activeQrEvent?.event_id || selectedEvent
+  const { data: members = [] } = useMembers(activeEventId)
   const currentEvent = events.find((e) => e.id === activeEventId)
 
   // Use reliable attendance query hooks with session token / public view fallback
@@ -179,9 +179,9 @@ export function GenerateQR() {
     return { hadirList: hadir, izinList: izin, alfaList: alfa }
   }, [members, attendanceMap])
 
-  const totalMembers = members.length || 50
+  const totalMembers = members.length
   const hadirCount = hadirList.length
-  const hadirPct = Math.round((hadirCount / totalMembers) * 100)
+  const hadirPct = totalMembers ? Math.round((hadirCount / totalMembers) * 100) : 0
 
   // Current display list based on tab & search
   const displayList = useMemo(() => {

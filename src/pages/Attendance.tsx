@@ -38,11 +38,11 @@ function sourceLabel(src?: string): string {
 export function Attendance() {
   const qc = useQueryClient()
   const { data: events } = useEvents()
-  const { data: members } = useMembers()
   const { isAdmin } = useAdmin()
   const [params] = useSearchParams()
   const [eventChoice, setSelectedEvent] = useState(params.get('kegiatan') ?? '')
   const selectedEvent = events?.some(event => event.id === eventChoice) ? eventChoice : ''
+  const { data: members } = useMembers(selectedEvent)
   const [search, setSearch] = useState('')
   const [liveIds, setLiveIds] = useState<Set<string>>(new Set())
 

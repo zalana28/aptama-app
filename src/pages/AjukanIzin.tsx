@@ -10,10 +10,10 @@ import { useMembers } from '../hooks/useMembers'
 const quickReasons = ['Sakit', 'Acara keluarga', 'Bekerja', 'Di luar kota', 'Kuliah atau ujian']
 
 export function AjukanIzin() {
-  const { data: members = [] } = useMembers()
   const { data: events = [] } = useEvents()
   const [memberId, setMemberId] = useState('')
   const [eventId, setEventId] = useState('')
+  const { data: members = [] } = useMembers(eventId, true)
   const [reason, setReason] = useState('')
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -24,7 +24,7 @@ export function AjukanIzin() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!memberId || !eventId) return
+    if (!selectedMember || !eventId) return
     const trimmedReason = reason.trim()
     if (!trimmedReason) {
       setError('Alasan izin wajib diisi.')
@@ -171,7 +171,7 @@ export function AjukanIzin() {
 
         <button
           type="submit"
-          disabled={loading || !memberId || !eventId}
+          disabled={loading || !selectedMember || !eventId}
           className="action primary w-full"
         >
           <Send size={16} />

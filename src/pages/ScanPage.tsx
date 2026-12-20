@@ -6,7 +6,8 @@ import { Search, X, ArrowLeft, Sparkles, CheckCircle2, ShieldCheck } from 'lucid
 import { supabase } from '../lib/supabase'
 import { uploadSignatureBlob } from '../lib/signature'
 import { SignaturePad } from '../components/SignaturePad'
-import type { Member, QrValidation } from '../types'
+import { useMembers } from '../hooks/useMembers'
+import type { QrValidation } from '../types'
 
 type Step = 'pick' | 'sign' | 'confirm' | 'submitting' | 'done'
 
@@ -40,18 +41,7 @@ export function ScanPage() {
     staleTime: 30_000,
   })
 
-  const { data: members = [] } = useQuery({
-    queryKey: ['members-public'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('members_public')
-        .select('id, name, group')
-        .order('name')
-      if (error) throw error
-      return (data ?? []) as Member[]
-    },
-    staleTime: 60_000,
-  })
+  const { data: members = [] } = useMembers(qr?.event_id, true)
 
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase()

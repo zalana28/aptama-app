@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, X, UserPlus, Edit3, Trash2 } from 'lucide-react'
-import { useAdminMembers, useAddMember, useUpdateMember, useDeleteMember } from '../hooks/useMembers'
+import { useSetMemberActive, useAdminMembers, useAddMember, useUpdateMember, useDeleteMember } from '../hooks/useMembers'
 import { errorMessage } from '../lib/errors'
 import type { AdminMember } from '../hooks/useMembers'
 
@@ -17,6 +17,9 @@ function getInitials(name: string): string {
 
 export function Members() {
   const { data: members = [], isLoading, isError, refetch } = useAdminMembers()
+  const toggle = useSetMemberActive()
+  const [filter, setFilter] = useState('Semua')
+  const activeCount = members.filter(m => m.active).length
   const addMember = useAddMember()
   const updateMember = useUpdateMember()
   const deleteMember = useDeleteMember()
@@ -29,14 +32,14 @@ export function Members() {
 
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return members
-    return members.filter(
+    const matches = members.filter(m => filter === 'Semua' || m.active === (filter === 'Aktif'))
+    return matches.filter(
       (m) =>
         m.name.toLowerCase().includes(q) ||
         (m.group ?? '').toLowerCase().includes(q) ||
         (m.phone ?? '').toLowerCase().includes(q),
     )
-  }, [members, search])
+  }, [members, search, filter])
 
   function clearError() {
     setErrorMsg('')
@@ -87,7 +90,7 @@ export function Members() {
   }
 
   async function handleDelete(id: string, name: string) {
-    if (!confirm(`Hapus anggota "${name}"?`)) return
+    if (!confirm(`Hapus permanen "${name}"? Untuk menjaga riwayat, pilih Nonaktifkan.`)) return
     clearError()
     try {
       await deleteMember.mutateAsync(id)
@@ -229,7 +232,15 @@ export function Members() {
         )}
       </div>
 
-      {/* List Members */}
+      <div className="flex flex-wrap gap-2">
+        {['Semua', 'Aktif', 'Nonaktif'].map((label, i) =>
+          <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}
+            className={filter === label ? 'action primary' : 'action'}>
+            {label} · {[members.length, activeCount, members.length - activeCount][i]}
+          </button>)}
+      </div>
+      {toggle.isError && <p role="alert">Status gagal diubah. Silakan coba lagi.</p>}
+      {toggle.isSuccess && <p role="status">{toggle.variables.name} sudah {toggle.variables.active ? 'nonaktif' : 'aktif'}.</p>}
       {errorMsg && !showForm && (
         <p role="alert" className="text-danger">
           {errorMsg}
@@ -252,9 +263,9 @@ export function Members() {
           {filteredMembers.map((m) => (
             <div
               key={m.id}
-              className="flex items-center justify-between gap-2 py-3 px-3 sm:px-5 hover:bg-bg-card-hover"
+              className="flex flex-wrap items-center justify-between gap-2 py-3 px-3 sm:px-5 hover:bg-bg-card-hover"
             >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="flex items-center gap-3 min-w-0 flex-1 basis-44">
                 <div
                   className="hidden sm:grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary text-sm font-semibold"
                   aria-hidden
@@ -262,12 +273,20 @@ export function Members() {
                   {getInitials(m.name)}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-5 flex-1 text-sm wrap-anywhere">
-                  <span className="font-semibold">{m.name}</span>
+                  <span className="font-semibold">{m.name}{!m.active && <small className="block text-text-muted">Nonaktif</small>}</span>
                   <span className="text-text-muted">{m.group}</span>
                   <span className="text-text-muted">{m.phone}</span>
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
+                <button className="action" disabled={toggle.isPending}
+                  aria-label={(m.active ? 'Nonaktifkan ' : 'Aktifkan ') + m.name}
+                  onClick={() => {
+                    const action = m.active ? 'Nonaktifkan' : 'Aktifkan kembali'
+                    if (confirm(action + ' ' + m.name + '? Berlaku mulai hari ini (WIB). Riwayat presensi dan denda tetap tersimpan.')) toggle.mutate(m)
+                  }}>
+                  {m.active ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
                 <button onClick={() => startEdit(m)} className="icon-btn" aria-label={'Edit ' + m.name}>
                   <Edit3 size={16} />
                 </button>

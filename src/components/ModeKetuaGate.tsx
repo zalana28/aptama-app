@@ -30,13 +30,13 @@ export function ModeKetuaGate() {
       <div className="panel w-full max-w-md overflow-hidden">
         <img src="/pucanganom.webp" alt="" className="w-full aspect-[3/1] object-cover" />
         <form onSubmit={handleSubmit} className="space-y-5 p-6 sm:p-8">
-          <h1 className="page-title">Mode ketua</h1>
+          <h1 className="page-title">Mode pengurus</h1>
           <p className="text-text-muted text-sm">
             Masukkan PIN untuk mengelola kegiatan, anggota, dan presensi.
           </p>
           <div>
             <label htmlFor="pin" className="font-semibold text-sm">
-              PIN ketua
+              PIN pengurus
             </label>
             <div className="relative mt-2">
               <input
@@ -71,7 +71,7 @@ export function ModeKetuaGate() {
           )}
           <button type="submit" disabled={loading || !pin.trim()} className="action primary w-full">
             <LockKeyhole size={17} />
-            {loading ? 'Memeriksa PIN…' : 'Masuk mode ketua'}
+            {loading ? 'Memeriksa PIN…' : 'Masuk mode pengurus'}
           </button>
         </form>
       </div>

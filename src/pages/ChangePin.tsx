@@ -62,15 +62,15 @@ export function ChangePin() {
   if (!isAdmin) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <p className="text-text-muted">Halaman ini khusus ketua.</p>
+        <p className="text-text-muted">Halaman ini khusus pengurus.</p>
       </div>
     )
   }
 
   return (
     <div className="task-page">
-      <h1 className="page-title">Ganti PIN ketua</h1>
-      <p className="text-sm text-text-muted">Gunakan PIN baru untuk masuk ke mode ketua.</p>
+      <h1 className="page-title">Ganti PIN pengurus</h1>
+      <p className="text-sm text-text-muted">Gunakan PIN baru untuk masuk ke mode pengurus.</p>
 
       {success && (
         <motion.div
@@ -142,7 +142,7 @@ export function ChangePin() {
             className="w-full bg-bg-input border border-border rounded-xl px-4 py-2.5 text-center text-sm tracking-[0.2em] font-mono text-text focus:outline-none focus:border-primary shadow-sm"
           />
           <p className="text-[10px] text-text-muted">
-            Dipakai untuk reset jika Ketua lupa PIN.
+            Dipakai untuk reset jika pengurus lupa PIN.
           </p>
         </div>
 

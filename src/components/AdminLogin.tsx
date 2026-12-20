@@ -88,7 +88,7 @@ export function AdminLogin() {
     <div className="max-w-sm mx-auto px-4 py-16 space-y-6 text-center">
       <div className="space-y-3 animate-fade-in">
         <Logo size={64} className="mx-auto" />
-        <h1 className="text-xl font-bold font-heading text-primary">Mode Ketua</h1>
+        <h1 className="text-xl font-bold font-heading text-primary">Mode pengurus</h1>
         <p className="text-text-muted text-sm">
           Masukkan PIN admin untuk mengakses fitur kelola data.
         </p>
@@ -194,7 +194,7 @@ export function AdminBadge() {
       className="px-2 py-0.5 rounded-lg text-xs bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 transition font-medium"
       title="Klik untuk keluar mode admin"
     >
-      🔑 Ketua
+      🔑 Pengurus
     </button>
   )
 }

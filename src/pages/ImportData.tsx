@@ -96,7 +96,7 @@ export function ImportData() {
   if (!isAdmin) {
     return (
       <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <p className="text-text-muted">Halaman ini khusus ketua.</p>
+        <p className="text-text-muted">Halaman ini khusus pengurus.</p>
       </div>
     )
   }

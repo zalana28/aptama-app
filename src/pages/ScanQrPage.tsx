@@ -95,7 +95,7 @@ export function ScanQrPage() {
             <p className="text-text-muted text-sm">
               {isAdmin
                 ? 'Aktifkan QR untuk mulai mencatat kehadiran.'
-                : 'QR akan muncul di sini saat ketua membuka sesi presensi.'}
+                : 'QR akan muncul di sini saat pengurus membuka sesi presensi.'}
             </p>
             <div className="flex flex-wrap gap-2">
               {isAdmin && (

@@ -64,7 +64,7 @@ export function AjukanIzin() {
           </div>
           <h1 className="text-2xl font-bold text-text">Izin Berhasil Terkirim!</h1>
           <p className="text-text-muted text-xs max-w-xs mx-auto">
-            Ketua telah menerima alasan izinmu untuk kegiatan {selectedEvent?.title}.
+            Pengurus telah menerima alasan izinmu untuk kegiatan {selectedEvent?.title}.
           </p>
         </div>
 
@@ -108,7 +108,7 @@ export function AjukanIzin() {
       className="task-page"
     >
       <h1 className="page-title">Ajukan izin</h1>
-      <p className="text-text-muted text-sm">Pilih kegiatan dan beri tahu ketua alasanmu berhalangan hadir.</p>
+      <p className="text-text-muted text-sm">Pilih kegiatan dan beri tahu pengurus alasanmu berhalangan hadir.</p>
       <form onSubmit={handleSubmit} className="panel task-form space-y-5">
         <div>
           <label className="text-xs font-semibold text-text-muted mb-1 block">Nama Anggota *</label>
@@ -159,7 +159,7 @@ export function AjukanIzin() {
           />
           <p className="text-sm text-text-muted mt-1 flex items-center gap-1">
             <LockKeyhole size={15}/>
-            <span>Ketua dapat melihat alasan izinmu.</span>
+            <span>Pengurus dapat melihat alasan izinmu.</span>
           </p>
         </div>
 

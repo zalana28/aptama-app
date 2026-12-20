@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AdminProvider } from './hooks/AdminProvider'
 import { ThemeProvider } from './hooks/ThemeContext'
-import { AppShell } from './layouts/AppShell'
+import { AppShell, MenuPage } from './layouts/AppShell'
 import { AdminGate } from './components/AdminGate'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Logo } from './components/Logo'
@@ -80,6 +80,7 @@ function MainApp() {
       <BrowserRouter>
         <Suspense fallback={<PageLoader />}>
           <Routes>
+            <Route path="/menu" element={<MenuPage />} />
             <Route path="/" element={<AppShell />}>
               <Route index element={<HomePage />} />
               <Route path="home" element={<HomePage />} />

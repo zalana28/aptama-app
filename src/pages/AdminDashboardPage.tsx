@@ -9,9 +9,9 @@ export function AdminDashboardPage() {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
         <div className="text-center space-y-4">
-          <p className="text-text-muted">Halaman ini khusus ketua.</p>
+          <p className="text-text-muted">Halaman ini khusus pengurus.</p>
           <Link to="/mode-ketua" className="text-primary text-sm hover:underline">
-            Masuk Mode Ketua
+            Masuk Mode pengurus
           </Link>
         </div>
       </div>
@@ -22,7 +22,7 @@ export function AdminDashboardPage() {
     <div className="space-y-6 py-6">
       <div className="text-center space-y-2">
         <div className="text-5xl">🛡️</div>
-        <h1 className="text-xl font-bold text-primary">Dashboard Ketua</h1>
+        <h1 className="text-xl font-bold text-primary">Dashboard pengurus</h1>
         <p className="text-sm text-text-muted">
           Kelola anggota, kegiatan, dan absensi.
         </p>
@@ -108,7 +108,7 @@ export function AdminDashboardPage() {
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-sm">Ganti PIN</p>
               <p className="text-xs text-text-muted mt-1">
-                Ubah PIN rahasia Mode Ketua.
+                Ubah PIN rahasia Mode pengurus.
               </p>
             </div>
           </div>
@@ -119,7 +119,7 @@ export function AdminDashboardPage() {
         onClick={logout}
         className="w-full bg-bg-card border border-danger/50 text-danger px-4 py-3 rounded-lg text-sm font-medium hover:bg-danger/10 transition"
       >
-        🚪 Keluar Mode Ketua
+        🚪 Keluar Mode pengurus
       </button>
     </div>
   )

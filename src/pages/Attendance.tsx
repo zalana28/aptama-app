@@ -423,7 +423,7 @@ export function Attendance() {
               className="w-full bg-bg-input border border-border rounded-lg px-3 py-2 text-sm text-text placeholder:text-text-muted focus:outline-none focus:border-primary"
               autoFocus
             />
-            <p className="text-xs text-text-muted">Alasan ini hanya bisa dilihat oleh ketua.</p>
+            <p className="text-xs text-text-muted">Alasan ini hanya bisa dilihat oleh pengurus.</p>
             <div className="flex gap-2">
               <button
                 onClick={submitNote}

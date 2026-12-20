@@ -43,7 +43,7 @@ export function ModeKetuaPage() {
           <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary">
             <KeyRound size={32} />
           </div>
-          <h1 className="text-2xl font-bold">Mode Ketua</h1>
+          <h1 className="text-2xl font-bold">Mode pengurus</h1>
           <p className="text-sm text-text-muted">
             Masukkan PIN rahasia untuk akses dashboard admin.
           </p>
@@ -70,7 +70,7 @@ export function ModeKetuaPage() {
             disabled={loading}
             className="w-full bg-primary text-white px-4 py-3 rounded-lg text-sm font-medium hover:bg-primary-light transition disabled:opacity-50"
           >
-            {loading ? 'Memverifikasi...' : '🔓 Masuk Mode Ketua'}
+            {loading ? 'Memverifikasi...' : '🔓 Masuk Mode pengurus'}
           </button>
         </form>
 

@@ -65,7 +65,7 @@ export function ScanPage() {
         <div className="text-5xl">❌</div>
         <h1 className="text-xl font-bold">QR Tidak Valid</h1>
         <p className="text-text-muted text-sm">
-          Link QR tidak ditemukan. Minta ketua untuk generate QR baru.
+          Link QR tidak ditemukan. Minta pengurus untuk generate QR baru.
         </p>
         <Link to="/" className="inline-block text-xs font-semibold text-primary hover:underline">
           ← Kembali ke Beranda

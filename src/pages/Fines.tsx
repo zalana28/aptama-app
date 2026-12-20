@@ -60,7 +60,7 @@ function FineEditor({
         setError(
           error.message.includes('FINE_STALE')
             ? 'Data telah berubah. Tutup panel dan buka kembali untuk memeriksa status terbaru.'
-            : 'Gagal menyimpan. Periksa koneksi dan sesi ketua.',
+            : 'Gagal menyimpan. Periksa koneksi dan sesi pengurus.',
         )
         refresh()
         return
@@ -68,7 +68,7 @@ function FineEditor({
       refresh()
       close()
     } catch {
-      setError('Gagal menyimpan. Periksa koneksi dan sesi ketua.')
+      setError('Gagal menyimpan. Periksa koneksi dan sesi pengurus.')
     } finally {
       setSaving(false)
     }
@@ -172,7 +172,7 @@ function FineLedger() {
   if (query.isError)
     return (
       <p className="load-error" role="alert">
-        Rekap denda belum dapat dimuat. Periksa koneksi dan sesi ketua.{' '}
+        Rekap denda belum dapat dimuat. Periksa koneksi dan sesi pengurus.{' '}
         <button onClick={() => void query.refetch()}>Coba lagi</button>
       </p>
     )

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   CalendarDays,
   ChartColumn,
@@ -18,7 +18,7 @@ import {
   Sun,
   Upload,
   Users,
-  X,
+  ArrowLeft,
 } from 'lucide-react'
 import { useAdmin } from '../hooks/useAdmin'
 import { useTheme } from '../hooks/useTheme'
@@ -29,14 +29,18 @@ const home = { to: '/', label: 'Beranda', icon: House }
 const scan = { to: '/scan-qr', label: 'Scan QR', icon: ScanLine }
 const report = { to: '/rekap', label: 'Rekap', icon: ChartColumn }
 const fines = { to: '/denda', label: 'Rekap denda', icon: ReceiptText }
-const dashboard = { to: '/pengurus', label: 'Dashboard ketua', icon: LayoutDashboard }
-const login = { to: '/pengurus', label: 'Mode ketua', icon: ShieldCheck }
+const dashboard = { to: '/pengurus', label: 'Dashboard pengurus', icon: LayoutDashboard }
+const login = { to: '/pengurus', label: 'Mode pengurus', icon: ShieldCheck }
 const events = { to: '/kegiatan', label: 'Kegiatan', icon: CalendarDays }
 const leave = { to: '/izin', label: 'Ajukan izin', icon: FilePenLine }
-const tools = [
-  { to: '/generate-qr', label: 'QR presensi', icon: QrCode },
-  { to: '/absensi', label: 'Absensi manual', icon: ClipboardCheck },
+const management = [
+  dashboard,
+  events,
   { to: '/anggota', label: 'Anggota', icon: Users },
+  { to: '/absensi', label: 'Absensi manual', icon: ClipboardCheck },
+  { to: '/generate-qr', label: 'QR presensi', icon: QrCode },
+  report,
+  fines,
   { to: '/import', label: 'Impor rekap', icon: Upload },
   { to: '/ganti-pin', label: 'Ganti PIN', icon: KeyRound },
 ]
@@ -63,82 +67,84 @@ function NavItem({ item }: { item: typeof home }) {
   )
 }
 
-function Navigation({ close }: { close?: () => void }) {
-  const { isAdmin, logout } = useAdmin()
+function ThemeSwitch() {
   const { toggleTheme, resolvedTheme } = useTheme()
-  const ThemeIcon = resolvedTheme === 'dark' ? Sun : Moon
+  const Icon = resolvedTheme === 'dark' ? Sun : Moon
   return (
-    <>
-      <div className="brand-row">
+    <button className="icon-btn" onClick={toggleTheme} aria-label="Ganti mode terang atau gelap">
+      <Icon size={20} />
+    </button>
+  )
+}
+
+export function MenuPage() {
+  const { isAdmin, logout } = useAdmin()
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const sections = isAdmin
+    ? [
+        { title: 'Pengelolaan', items: management },
+        { title: 'Menu anggota', items: [home, scan, leave] },
+      ]
+    : [{ title: 'Menu anggota', items: [home, scan, leave, events, report, login] }]
+
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    main.current?.focus({ preventScroll: true })
+  }, [])
+
+  return (
+    <main ref={main} className="menu-page" tabIndex={-1} aria-labelledby="menu-title">
+      <header className="menu-header">
+        <button className="icon-btn" aria-label="Kembali" onClick={() => {
+          if (state?.fromApp) navigate(-1)
+          else navigate('/', { replace: true })
+        }}>
+          <ArrowLeft size={21} />
+        </button>
         <Brand />
-        {close && (
-          <button className="icon-btn" onClick={close} aria-label="Tutup menu">
-            <X size={21} />
-          </button>
-        )}
-      </div>
-      <nav aria-label="Menu utama" className="rail-links">
-        {(isAdmin ? [dashboard, report, fines, events] : [home, scan, leave, events, report]).map((item) => (
-          <NavItem item={item} key={item.to} />
+        <ThemeSwitch />
+      </header>
+      <div className="menu-body">
+        <h1 id="menu-title" className="page-title">{isAdmin ? 'Menu pengurus' : 'Menu anggota'}</h1>
+        {sections.map(({title, items}, index) => (
+          <nav key={title} aria-label={title}>
+            {index > 0 && <h2>{title}</h2>}
+            <div className="menu-grid">
+              {items.map(({to, label, icon: Icon}) => (
+                <Link key={to} to={to}>
+                  <Icon aria-hidden size={25} strokeWidth={1.75} />
+                  <span>{label}</span>
+                </Link>
+              ))}
+            </div>
+          </nav>
         ))}
         {isAdmin && (
-          <>
-            <h2>Pengelolaan</h2>
-            {tools.map((item) => (
-              <NavItem item={item} key={item.to} />
-            ))}
-            <h2>Menu anggota</h2>
-            {[home, scan, leave].map((item) => (
-              <NavItem item={item} key={item.to} />
-            ))}
-          </>
-        )}
-      </nav>
-      <div className="rail-end">
-        <button onClick={toggleTheme}>
-          <ThemeIcon size={19} />
-          Mode {resolvedTheme === 'dark' ? 'terang' : 'gelap'}
-        </button>
-        {isAdmin ? (
-          <button
-            onClick={() => {
-              close?.()
-              logout()
-            }}
-          >
-            <LogOut size={19} />
-            Keluar mode ketua
+          <button className="menu-logout" onClick={() => { logout(); navigate('/', { replace: true }) }}>
+            <LogOut size={17} /> Keluar mode pengurus
           </button>
-        ) : (
-          <NavItem item={login} />
         )}
       </div>
-    </>
+    </main>
   )
 }
 
 export function AppShell() {
   const { pathname } = useLocation()
   const { isAdmin } = useAdmin()
-  const menu = useRef<HTMLDialogElement>(null)
   const main = useRef<HTMLElement>(null)
-  const { toggleTheme, resolvedTheme } = useTheme()
   useEffect(() => {
-    menu.current?.close()
     window.scrollTo({ top: 0, behavior: 'instant' })
     if (!document.querySelector(':focus')) main.current?.focus({ preventScroll: true })
   }, [pathname])
   return (
     <div className="shell">
       <SkipLink />
-      <aside className="rail">
-        <Navigation />
-      </aside>
       <header className="mobile-head">
         <Brand />
-        <button className="icon-btn" aria-label="Ganti mode terang atau gelap" onClick={toggleTheme}>
-          {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
+        <ThemeSwitch />
       </header>
       <main ref={main} tabIndex={-1} id="main-content" className="workspace">
         <Outlet />
@@ -148,27 +154,15 @@ export function AppShell() {
           home,
           scan,
           report,
-          isAdmin ? { ...dashboard, label: 'Ketua' } : { ...login, label: 'Ketua' },
+          isAdmin ? { ...dashboard, label: 'Pengurus' } : { ...login, label: 'Pengurus' },
         ].map((item) => (
           <NavItem key={item.to} item={item} />
         ))}
-        <button aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+        <Link to="/menu" state={{ fromApp: true }}>
           <Menu size={20} />
           Menu
-        </button>
+        </Link>
       </nav>
-      <dialog
-        ref={menu}
-        className="drawer"
-        aria-label="Menu APTAMA"
-        onClick={(e) => {
-          if (e.target === e.currentTarget || (e.target as Element).closest('a')) menu.current?.close()
-        }}
-      >
-        <div>
-          <Navigation close={() => menu.current?.close()} />
-        </div>
-      </dialog>
     </div>
   )
 }

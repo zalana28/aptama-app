@@ -345,7 +345,7 @@ export function AttendanceDashboard({ mode }: { mode: 'chair' | 'member' }) {
     <div className="dashboard">
       <header className="board-title">
         <div>
-          <h1 className="page-title">{chair ? 'Dashboard ketua' : 'Beranda'}</h1>
+          <h1 className="page-title">{chair ? 'Dashboard pengurus' : 'Beranda'}</h1>
           <p>{summary || 'Angkatan Pucanganom Tiga Muda'}</p>
         </div>
         <span>
@@ -467,7 +467,7 @@ export function AttendanceDashboard({ mode }: { mode: 'chair' | 'member' }) {
         <details className="panel help">
           <summary>Cara mencatat kehadiran</summary>
           <p>
-            Buka QR atau tautan presensi dari ketua, pilih namamu, lalu tanda tangani dan kirim bukti
+            Buka QR atau tautan presensi dari pengurus, pilih namamu, lalu tanda tangani dan kirim bukti
             kehadiran.
           </p>
         </details>
